@@ -100,3 +100,36 @@ table.lt tr.det .panel, table.lt tr.det .mob { position:sticky; left:12px; width
 .legend i.ring { background:none; border:1.5px dashed #1f6f5c; box-shadow:none; }
 .leaflet-popup-content { font-size:12.5px; line-height:1.4; }
 .leaflet-popup-content a { color:var(--accent); }
+/* list rows always fit the screen, photo to star: no sideways scrolling */
+.tw { overflow-x:hidden; }
+table.lt { table-layout:auto; width:100%; }
+table.lt > thead > tr > th { white-space:normal; line-height:1.25; vertical-align:bottom; }
+table.lt .t1 { white-space:normal; line-height:1.55; }
+table.lt .t1 .chip { white-space:nowrap; }
+table.lt .t2 { max-width:24vw; }
+table.lt > tbody > tr.r > td.num { white-space:nowrap; }
+/* medium windows: drop the columns the opened panel repeats */
+@media (max-width:1180px) {
+  table.lt > thead > tr > th:nth-child(5), table.lt > tbody > tr.r > td:nth-child(5),
+  table.lt > thead > tr > th:nth-child(11), table.lt > tbody > tr.r > td:nth-child(11) { display:none; }
+  table.lt > tbody > tr > td, table.lt > thead > tr > th { padding-left:7px; padding-right:7px; }
+}
+@media (max-width:1020px) {
+  table.lt > thead > tr > th:nth-child(7), table.lt > tbody > tr.r > td:nth-child(7),
+  table.lt > thead > tr > th:nth-child(10), table.lt > tbody > tr.r > td:nth-child(10) { display:none; }
+}
+table.lt > tbody > tr.det > td { padding-left:12px; padding-right:12px; }
+@media (max-width:700px) {
+  table.lt > tbody > tr.r > td, table.lt > thead > tr > th { padding:6px 4px; }
+  table.lt .thumb { width:46px; height:34px; }
+  table.lt .sc { width:32px; height:24px; font-size:12.5px; }
+  table.lt .star { font-size:17px; padding:0 2px; }
+  table.lt > thead > tr > th { font-size:10px; letter-spacing:.02em; }
+}
+@media (max-width:420px) {
+  table.lt > tbody > tr.r > td, table.lt > thead > tr > th { padding:6px 3px; }
+  table.lt .thumb { width:40px; height:30px; }
+  table.lt .t1 { font-size:12.5px; }
+  table.lt .t2 { max-width:30vw; font-size:11.5px; }
+  table.lt > tbody > tr.r > td.num { font-size:12.5px; }
+}
