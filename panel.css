@@ -144,3 +144,4 @@ table.lt > tbody > tr.det > td { padding-left:12px; padding-right:12px; }
 }
 /* long addresses wrap instead of forcing the Property column wider than the screen */
 table.lt > tbody > tr.r .t2 { white-space:normal; max-width:none; overflow:visible; overflow-wrap:anywhere; }
+@media (max-width:520px) { table.lt .chip.auc { max-width:118px; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; } }
