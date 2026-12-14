@@ -58,6 +58,16 @@ function stepGallery(id, step, to) {
   }
 }
 
+// "What the listing says": each phrase the analysis understood, what it means, and what it changed in the numbers
+function readBox(r) {
+  if (!r || !r.length) return "";
+  const tone = k => ["construction", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold"].includes(k) ? "bad"
+                  : ["motivated"].includes(k) ? "good" : "";
+  return `<div class="rbox"><h4>What the listing says</h4>${r.map(x => `<div class="ritem ${tone(x.key)}">
+      <div class="rt">${esc(x.title)}</div>${x.quote ? `<div class="rq">“${esc(x.quote)}”</div>` : ""}
+      <div class="rm">${esc(x.meaning)}</div>${x.effect ? `<div class="re">→ ${esc(x.effect)}</div>` : ""}</div>`).join("")}</div>`;
+}
+
 function tenureBox(t, d) {
   if (!t) return "";
   const type = t.type ? cap(t.type) : "Not stated";
@@ -82,7 +92,8 @@ function breakdown(a, which) {
     ${brow(taxLabel(a, "let"), `${gbp(b.after_tax_m)} pcm <span class="hint">(tax ${gbp(b.tax_pa)}/yr)</span>`)}
     ${brow("Gross / net yield", pct(b.gross_yield) + " / " + pct(b.net_yield))}
     ${brow(`Stamp duty (${esc(a.stamp_duty.basis)})`, gbp(a.stamp_duty.amount))}
-    ${brow("Cash needed (deposit, stamp duty, legal, survey, fees)", gbp(b.cash_in))}
+    ${b.refurb ? brow("Refurb before letting (listing says it needs work)", gbp(b.refurb)) : ""}
+    ${brow(b.refurb ? "Cash needed (deposit, stamp duty, legal, survey, fees, refurb)" : "Cash needed (deposit, stamp duty, legal, survey, fees)", gbp(b.cash_in))}
     ${brow("Cash-on-cash return", pct(b.coc))}
     ${brow("Lender rent cover (ICR) test", b.icr_pass ? '<span class="pos">Pass</span>' : '<span class="neg">Fail: the lender may cut the loan</span>')}
   </table>${b.note_unmortgageable ? '<p class="hint neg">Score cut: this property probably can\'t get a mortgage.</p>' : ""}`;
@@ -153,6 +164,7 @@ function panelHTML(d) {
         ${sd.compare ? `<span class="sdc">First-time buyer ${gbp(sd.compare.ftb)} · Individual ${gbp(sd.compare.individual)} · Company ${gbp(sd.compare.company)}</span>` : ""}</div>` : ""}
     </div>
     ${tenureBox(det.tenure, d)}
+    ${readBox(det.reading)}
     ${(det.flags || []).length || (det.motivated || []).length || d.cuts ? `<div class="pflags">${(det.flags || []).map(x => `<span class="chip warn">⚑ ${esc(x)}</span>`).join("")}${d.cuts ? cutTag(d.cuts).replace("tag g", "chip amber") : ""}${(det.motivated || []).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>` : ""}
     ${d.cuts ? `<table class="break">${cutRows(d.cuts)}</table>` : ""}
     <h4>Strategies</h4>
