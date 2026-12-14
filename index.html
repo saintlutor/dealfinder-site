@@ -85,7 +85,7 @@
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
-<link rel="stylesheet" href="panel.css?v=202612142252">
+<link rel="stylesheet" href="panel.css?v=202612142348">
 </head>
 <body>
 <header>
@@ -121,7 +121,7 @@
   </div>
 </header>
 <main id="list"></main>
-<script src="panel.js?v=202612142252"></script>
+<script src="panel.js?v=202612142348"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
@@ -206,7 +206,7 @@ function sinceWatch(d) {
   return diff ? `<span class="chip ${diff < 0 ? "" : "warn"}">${diff < 0 ? "▼" : "▲"} ${k(Math.abs(diff))} since ${day(w.since)}</span>`
               : `<span class="chip grey">Watching since ${day(w.since)}</span>`;
 }
-const SRC = {rightmove: "Rightmove", onthemarket: "OnTheMarket"};
+const SRC = {rightmove: "Rightmove", onthemarket: "OnTheMarket", iamsold: "iamsold"};
 const srcName = d => SRC[d.source] || "listing";
 
 const ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th"];

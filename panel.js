@@ -92,7 +92,7 @@ function breakdown(a, which) {
     ${brow(taxLabel(a, "let"), `${gbp(b.after_tax_m)} pcm <span class="hint">(tax ${gbp(b.tax_pa)}/yr)</span>`)}
     ${brow("Gross / net yield", pct(b.gross_yield) + " / " + pct(b.net_yield))}
     ${brow(`Stamp duty (${esc(a.stamp_duty.basis)})`, gbp(a.stamp_duty.amount))}
-    ${b.refurb ? brow("Refurb before letting (listing says it needs work)", gbp(b.refurb)) : ""}
+    ${b.refurb ? brow("Refurb before letting (listing says it needs work)", gbp(b.refurb)) : ""}${b.fee ? brow((a.auction_fee && a.auction_fee.kind === "reservation fee" ? "Reservation fee (to the auctioneer, on top of the price)" : "Auction fees"), gbp(b.fee)) : ""}
     ${brow(b.refurb ? "Cash needed (deposit, stamp duty, legal, survey, fees, refurb)" : "Cash needed (deposit, stamp duty, legal, survey, fees)", gbp(b.cash_in))}
     ${brow("Cash-on-cash return", pct(b.coc))}
     ${brow("Lender rent cover (ICR) test", b.icr_pass ? '<span class="pos">Pass</span>' : '<span class="neg">Fail: the lender may cut the loan</span>')}
@@ -113,14 +113,14 @@ function breakdown(a, which) {
     ${brow("Monthly cashflow", `<span class="${h.cashflow_m >= 0 ? "pos" : "neg"}">${gbp(h.cashflow_m)}</span>`, "tot")}
     ${brow(taxLabel(a, "let"), `${gbp(h.after_tax_m)} pcm <span class="hint">(tax ${gbp(h.tax_pa)}/yr)</span>`)}
     ${brow("Set-up (fire safety, doors, furniture)" + (h.former ? ", half for a former HMO" : ""), h.existing ? "already an HMO" : gbp(h.setup))}
-    ${brow(`Cash needed (incl. stamp duty ${gbp(a.stamp_duty.amount)})`, gbp(h.cash_in))}
+    ${h.fee ? brow((a.auction_fee && a.auction_fee.kind === "reservation fee" ? "Reservation fee (to the auctioneer, on top of the price)" : "Auction fees"), gbp(h.fee)) : ""}${brow(`Cash needed (incl. stamp duty ${gbp(a.stamp_duty.amount)})`, gbp(h.cash_in))}
     ${brow("Gross yield · cash-on-cash", pct(h.gross_yield) + " · " + pct(h.coc))}
   </table>${(h.notes || []).length ? `<div class="notes">${h.notes.map(n => `<div>⚑ ${esc(n)}</div>`).join("")}</div>` : ""}`
     : `<p class="hint">${esc(h.reason || "Not suitable for an HMO")}</p>`;
   return f.arv ? `<table class="break">
     ${brow("Purchase price", gbp(a.price_used))}
     ${brow(`Refurb (${esc(f.refurb_level)}, £${f.refurb_rate}/sqft × ${f.sqft} sqft + contingency)`, gbp(f.refurb))}
-    ${brow(`Stamp duty ${gbp(a.stamp_duty.amount)} (${esc((a.stamp_duty.basis || "").toLowerCase())}), legal, survey`, gbp(f.buy_costs))}
+    ${brow(`Stamp duty ${gbp(a.stamp_duty.amount)} (${esc((a.stamp_duty.basis || "").toLowerCase())}), legal, survey`, gbp(f.buy_costs))}${f.fee ? brow((a.auction_fee && a.auction_fee.kind === "reservation fee" ? "Reservation fee (to the auctioneer, on top of the price)" : "Auction fees"), gbp(f.fee)) : ""}
     ${brow("Bridging interest + fee", gbp(f.finance))}
     ${brow("Total cost in", gbp(f.total_cost))}
     ${brow("Done-up value (75th percentile of comps)", gbp(f.arv))}
