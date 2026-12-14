@@ -106,14 +106,14 @@
       <option value="175000">≤ £175k</option><option value="200000">≤ £200k</option>
     </select>
     <select id="salef">
-      <option value="">Any sale type</option><option value="private">Private sales only</option>
+      <option value="">Any sale type</option><option value="private">Private sales only (no auctions)</option>
       <option value="any">Auctions only (both kinds)</option><option value="auction">Traditional auction</option>
-      <option value="mma">Modern auction</option><option value="noauc">Hide all auctions</option>
+      <option value="mma">Modern auction</option>
     </select>
   </div>
 </header>
 <main id="list"></main>
-<script src="panel.js?v=202612142100"></script>
+<script src="panel.js?v=202612142101"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
