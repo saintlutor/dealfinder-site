@@ -41,4 +41,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MSG: ${{ steps.apply.outputs.msg }}
-        run: gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }} -c "Done: $MSG. The site shows it within a couple of minutes."
+        run: |
+          gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }} -c "Done - $MSG. The site shows it within a couple of minutes."
