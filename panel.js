@@ -7,6 +7,14 @@ const fileOf = id => "d/" + id.replace(/[^A-Za-z0-9_-]/g, "-") + ".json";
 const brow = (label, v, cls = "") => `<tr class="${cls}"><td>${label}</td><td>${v}</td></tr>`;
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s;
 
+const FOLD = 5;
+function folded(head, rowsHtml, n, what) {
+  if (!n) return "";
+  const btn = n > FOLD ? `<button class="foldb" data-fold data-label="Show all ${n} ${what} ▾">Show all ${n} ${what} ▾</button>` : "";
+  return `<div class="fold"><table class="mini">${head}<tbody>${rowsHtml}</tbody></table>${btn}</div>`;
+}
+const fr = i => i >= FOLD ? ' class="fx"' : "";
+
 function loadDet(id) {
   if (DET[id] || LOADING[id]) return;
   LOADING[id] = true;
@@ -117,7 +125,7 @@ function breakdown(a, which) {
 function panelHTML(d) {
   const det = DET[d.id];
   if (!det) loadDet(d.id);
-  const right = `<div class="pright">${gallery(d, det)}</div>`;
+  const right = `<div class="pgal">${gallery(d, det)}</div>`;
   if (!det) return `<div class="panel"><div class="pleft"><p class="hint">Loading the full analysis…</p></div>${right}</div>`;
   if (det.error) return `<div class="panel"><div class="pleft">${detailHTML(d, d.b[st.buyer])}<p class="hint">Full analysis not available for this house.</p>
     <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on ${srcName(d)} ↗</a></div>${right}</div>`;
@@ -126,10 +134,10 @@ function panelHTML(d) {
   const sd = a.stamp_duty || {};
   const tile = (key, title, big, sub) => `<div class="strat ${which === key ? "on" : ""}" data-ds="${key}" data-dsid="${esc(d.id)}"><div class="nm">${title}</div>
     <div class="big"><span class="sc ${cls(a.scores[key])}">${a.scores[key]}</span> ${big}</div><div class="sub">${sub}</div></div>`;
-  const comps = (det.comps || []).map((c, i) => `<tr ${i >= 15 ? 'style="opacity:.55"' : ""}><td>${esc(c.address)}<div class="t2">${esc(c.postcode)}${c.tenure ? " · " + (c.tenure === "L" ? "leasehold" : "freehold") : ""}</div></td><td>${esc(c.date)}</td><td class="n">${c.miles} mi</td><td class="n hide-xs">${c.sqft || "—"}</td><td class="n hide-xs">${gbp(c.price)}</td><td class="n">${gbp(c.adj_price)}</td></tr>`).join("");
-  const rc = (det.rent_comps || []).map(c => `<tr><td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.address)}</a>` : esc(c.address)}</td><td class="n">${c.beds ?? ""}</td><td class="n">${c.miles ?? "—"} mi</td><td class="n">${gbp(c.rent)}</td></tr>`).join("");
-  const hc = (det.room_comps || []).map(c => `<tr><td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.address)}</a>` : esc(c.address)}</td><td class="n">${c.miles} mi</td><td class="n">${gbp(c.rent)}</td></tr>`).join("");
-  const sp = (det.postcode_sales || []).map(x => `<tr><td>${esc([x.saon, x.paon, x.street].filter(Boolean).join(" "))}</td><td>${esc(x.date)}</td><td>${TYPE[x.ptype] || ""}${x.new_build ? " (new)" : ""}</td><td class="n">${gbp(x.price)}</td></tr>`).join("");
+  const comps = (det.comps || []).map((c, i) => `<tr${fr(i)} ${i >= 15 ? 'style="opacity:.55"' : ""}><td>${esc(c.address)}<div class="t2">${esc(c.postcode)}${c.tenure ? " · " + (c.tenure === "L" ? "leasehold" : "freehold") : ""}</div></td><td>${esc(c.date)}</td><td class="n">${c.miles} mi</td><td class="n hide-xs">${c.sqft || "—"}</td><td class="n hide-xs">${gbp(c.price)}</td><td class="n">${gbp(c.adj_price)}</td></tr>`).join("");
+  const rc = (det.rent_comps || []).map((c, i) => `<tr${fr(i)}><td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.address)}</a>` : esc(c.address)}</td><td class="n">${c.beds ?? ""}</td><td class="n">${c.miles ?? "—"} mi</td><td class="n">${gbp(c.rent)}</td></tr>`).join("");
+  const hc = (det.room_comps || []).map((c, i) => `<tr${fr(i)}><td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.address)}</a>` : esc(c.address)}</td><td class="n">${c.miles} mi</td><td class="n">${gbp(c.rent)}</td></tr>`).join("");
+  const sp = (det.postcode_sales || []).map((x, i) => `<tr${fr(i)}><td>${esc([x.saon, x.paon, x.street].filter(Boolean).join(" "))}</td><td>${esc(x.date)}</td><td>${TYPE[x.ptype] || ""}${x.new_build ? " (new)" : ""}</td><td class="n">${gbp(x.price)}</td></tr>`).join("");
   const ph = det.price_history || [];
   const left = `<div class="pleft">
     <div class="ph-title"><b>${esc(d.title)} · ${gbp(d.price)}</b><div class="hint">${esc(d.address)}${det.postcode ? " · " + esc(det.postcode) : ""}${det.district ? " · " + esc(det.district) : ""}</div></div>
@@ -163,18 +171,20 @@ function panelHTML(d) {
       <div><span>For a ${A.target_hmo_yield}% HMO yield</span><b>${gbp(h.max_offer)}</b></div>
     </div>
     ${ph.length > 1 ? `<h4>Price history (seen by Deal Finder)</h4><table class="mini">${ph.map(p => `<tr><td>${esc(p.date)}</td><td class="n">${gbp(p.price)}</td></tr>`).join("")}</table>` : ""}
-    <h4>Comparable sales (${(det.comps || []).length}${(det.comps || []).length > 15 ? ", nearest 15 used" : ""})</h4>
-    ${comps ? `<table class="mini"><thead><tr><th>Address</th><th>Sold</th><th class="n">Dist.</th><th class="n hide-xs">Sq ft</th><th class="n hide-xs">Price</th><th class="n">Today*</th></tr></thead><tbody>${comps}</tbody></table>
-      <p class="hint">*grown at ${A.annual_growth}%/yr. Land Registry, open-market, second-hand, same type. ${det.tenure && det.tenure.comps ? esc(cap(det.tenure.comps)) + "." : ""}</p>` : '<p class="hint">No comparable sales found nearby.</p>'}
-    ${sp ? `<h4>Sales at this postcode</h4><table class="mini"><thead><tr><th>Address</th><th>Date</th><th>Type</th><th class="n">Price</th></tr></thead><tbody>${sp}</tbody></table>` : ""}
-    <h4>Rent evidence</h4>
-    ${rc ? `<table class="mini"><thead><tr><th>Rental</th><th class="n">Beds</th><th class="n">Dist.</th><th class="n">Rent</th></tr></thead><tbody>${rc}</tbody></table>` : `<p class="hint">${esc(a.rent && a.rent.source)}.</p>`}
-    ${h.applicable ? `<h4>Room rent evidence (HMO)</h4>${hc ? `<table class="mini"><thead><tr><th>Room let</th><th class="n">Dist.</th><th class="n">Rent</th></tr></thead><tbody>${hc}</tbody></table>` : `<p class="hint">${esc(h.room_source || "")}.</p>`}` : ""}
     ${!det.detail_fetched ? '<p class="hint">Read from the search results only: postcode, size and lease come from the full listing, which the PC fetches for promising houses.</p>' : ""}
     <p class="hint">Change the offer, rent or refurb on the dashboard on the home PC; this page is read-only.</p>
     <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on ${srcName(d)} ↗</a>
   </div>`;
-  return `<div class="panel">${left}${right}</div>`;
+  const ev = `<div class="pev">
+    <h4>Comparable sales (${(det.comps || []).length}${(det.comps || []).length > 15 ? ", nearest 15 used" : ""})</h4>
+    ${comps ? `${folded('<thead><tr><th>Address</th><th>Sold</th><th class="n">Dist.</th><th class="n hide-xs">Sq ft</th><th class="n hide-xs">Price</th><th class="n">Today*</th></tr></thead>', comps, det.comps.length, "sales")}
+      <p class="hint">*grown at ${A.annual_growth}%/yr. Land Registry, open-market, second-hand, same type. ${det.tenure && det.tenure.comps ? esc(cap(det.tenure.comps)) + "." : ""}</p>` : '<p class="hint">No comparable sales found nearby.</p>'}
+    ${sp ? `<h4>Sales at this postcode (${det.postcode_sales.length})</h4>${folded('<thead><tr><th>Address</th><th>Date</th><th>Type</th><th class="n">Price</th></tr></thead>', sp, det.postcode_sales.length, "sales")}` : ""}
+    <h4>Rent evidence${rc ? ` (${det.rent_comps.length})` : ""}</h4>
+    ${rc ? folded('<thead><tr><th>Rental</th><th class="n">Beds</th><th class="n">Dist.</th><th class="n">Rent</th></tr></thead>', rc, det.rent_comps.length, "rentals") : `<p class="hint">${esc(a.rent && a.rent.source)}.</p>`}
+    ${h.applicable ? `<h4>Room rent evidence (HMO${hc ? ", " + det.room_comps.length : ""})</h4>${hc ? folded('<thead><tr><th>Room let</th><th class="n">Dist.</th><th class="n">Rent</th></tr></thead>', hc, det.room_comps.length, "room lets") : `<p class="hint">${esc(h.room_source || "")}.</p>`}` : ""}
+  </div>`;
+  return `<div class="panel">${left}<div class="pgal">${gallery(d, det)}</div>${ev}</div>`;
 }
 
 // gallery + strategy tile interactions (delegated, so they survive re-renders)
@@ -182,7 +192,10 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-gstep]");
   if (g) { e.preventDefault(); e.stopPropagation(); stepGallery(g.closest(".gal").dataset.gal, +g.dataset.gstep); return; }
   const t = e.target.closest("[data-gto]");
-  if (t) { e.stopPropagation(); stepGallery(t.closest(".pright").querySelector(".gal").dataset.gal, 0, +t.dataset.gto); return; }
+  if (t) { e.stopPropagation(); stepGallery(t.closest(".pgal").querySelector(".gal").dataset.gal, 0, +t.dataset.gto); return; }
+  const fb = e.target.closest("[data-fold]");
+  if (fb) { e.stopPropagation(); const box = fb.closest(".fold"), open = box.classList.toggle("open");
+    fb.textContent = open ? "Show fewer ▴" : fb.dataset.label; return; }
   const s = e.target.closest("[data-ds]");
   if (s) { e.stopPropagation(); st.dstrat = Object.assign({}, st.dstrat, {[s.dataset.dsid]: s.dataset.ds}); render(); }
 }, true);

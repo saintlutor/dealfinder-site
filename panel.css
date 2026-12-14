@@ -1,7 +1,11 @@
 /* Property panel (same look as the dashboard drawer) */
-.panel { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); gap:20px; align-items:start; padding:6px 0 4px; }
-.pleft { min-width:0; }
-.pright { position:sticky; top:150px; min-width:0; }
+/* desktop: analysis on the left; photos, then the evidence tables, on the right */
+.panel { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"main gal" "main ev"; grid-template-rows:auto 1fr;
+         column-gap:22px; row-gap:6px; align-items:start; padding:6px 0 4px; }
+.pleft { grid-area:main; min-width:0; }
+.pgal { grid-area:gal; min-width:0; }
+.pev { grid-area:ev; min-width:0; }
+.pev h4:first-child { margin-top:10px; }
 .hint { color:var(--muted); font-size:12.5px; }
 .ph-title b { font-size:16px; }
 .ph-title { margin-bottom:10px; }
@@ -59,16 +63,13 @@ table.mini a { color:var(--accent); text-decoration:none; }
 .gthumbs img { width:64px; height:44px; object-fit:cover; border-radius:5px; cursor:pointer; opacity:.6; flex:none; border:2px solid transparent; }
 .gthumbs img.on { opacity:1; border-color:var(--accent); }
 button.moreb { display:block; width:100%; margin-top:10px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--accent); font-weight:600; font-size:13.5px; }
-.card .panel { grid-template-columns:1fr; }
-.card .panel .pright { position:static; order:-1; }
+.card .panel { grid-template-columns:1fr; grid-template-areas:"gal" "main" "ev"; grid-template-rows:auto; }
 @media (max-width:900px) {
-  .panel { grid-template-columns:1fr; gap:12px; }
-  .pright { position:static; order:-1; }
+  .panel { grid-template-columns:1fr; grid-template-areas:"gal" "main" "ev"; grid-template-rows:auto; row-gap:12px; }
   .kv, .strats, .offer { grid-template-columns:1fr 1fr; }
   .kv .sd .sdc { margin-left:0; }
   .hide-xs { display:none; }
   table.lt tr.det > td { padding:4px 0 12px; }
-  table.lt tr.det .panel, table.lt tr.det .mob { position:sticky; left:8px; width:calc(100vw - 16px); max-width:calc(100vw - 16px); box-sizing:border-box; }
   table.lt .t1 { white-space:normal; line-height:1.5; }
   table.lt .t1 .chip { font-size:10.5px; padding:1px 6px; }
   table.lt .t2 { max-width:38vw; }
@@ -84,3 +85,11 @@ button.moreb { display:block; width:100%; margin-top:10px; padding:8px; border:1
   table.lt .t1 { font-size:13px; }
   table.lt > tbody > tr > td, table.lt > thead > tr > th { padding:7px 4px; }
 }
+/* folded evidence tables: first 5 rows, then "Show all" */
+.fold tr.fx { display:none; }
+.fold.open tr.fx { display:table-row; }
+button.foldb { display:block; width:100%; margin-top:4px; padding:7px; border:1px dashed var(--line); border-radius:8px; background:#fff; color:var(--accent); font-weight:600; font-size:13px; cursor:pointer; }
+button.foldb:hover { background:var(--soft); }
+/* the opened panel always fits the visible part of the table, even when the table itself scrolls sideways */
+table.lt tr.det .panel, table.lt tr.det .mob { position:sticky; left:12px; width:calc(var(--tw, 100%) - 24px); max-width:calc(var(--tw, 100%) - 24px); box-sizing:border-box; }
+.gal .gnav { z-index:2; }

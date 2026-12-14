@@ -245,6 +245,12 @@ function listHTML(rows) {
   return `<div class="tw"><table class="lt">${head}<tbody>${body}</tbody></table></div>`;
 }
 
+function fitPanel() {
+  const tw = document.querySelector(".tw");
+  if (tw) tw.style.setProperty("--tw", tw.clientWidth + "px");
+}
+window.addEventListener("resize", fitPanel);
+
 function render() {
   localStorage.setItem("df", JSON.stringify(st));
   document.querySelectorAll("#buyer button").forEach(b => b.classList.toggle("on", b.dataset.b === st.buyer));
@@ -286,6 +292,7 @@ function render() {
     `<p class="note">Read-only snapshot from the Deal Finder on the home PC. Figures are estimates: ${data.assumptions.ltv}% LTV at ${data.assumptions.mortgage_rate}% interest-only,
      ${data.assumptions.management_pct}% management, ${data.assumptions.voids_maint_pct}% voids &amp; maintenance, ${data.assumptions.income_tax_rate}% income tax.
      First-time buyer stamp duty relief only applies to a home you will live in. Big "below value" figures need checking against the listing and sold prices before you trust them.</p>`;
+  fitPanel();
 }
 
 document.querySelectorAll("#buyer button").forEach(b => b.onclick = () => { st.buyer = b.dataset.b; render(); });
