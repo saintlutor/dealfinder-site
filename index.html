@@ -82,13 +82,35 @@ const BUYER = {ftb:"first-time buyer", individual:"individual (no surcharge)", c
 const st = Object.assign({buyer:"ftb", sort:"score", strat:"", max:""}, JSON.parse(localStorage.getItem("df") || "{}"));
 let data = null;
 
+const ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+function ago(iso) {
+  const d = Math.round((Date.now() - new Date(iso + "T12:00:00")) / 864e5);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 60 ? d + " days ago" : Math.round(d / 30.4) + " months ago";
+}
+function day(iso) { return new Date(iso + "T12:00:00").toLocaleDateString("en-GB", {day:"numeric", month:"short", year: iso.slice(0,4) == new Date().getFullYear() ? undefined : "numeric"}); }
+function cutTag(c) {
+  if (!c) return "";
+  const n = c.seen.length, x = n ? c.seen[n - 1] : null;
+  let t = n ? `${ORD[n - 1] || n + "th"} cut seen` : "Reduced";
+  if (x) t += ` −${k(x.from - x.to)} (${((x.from - x.to) / x.from * 100).toFixed(1)}%)`;
+  if (c.last) t += ` · ${day(c.last)} (${ago(c.last)})`;
+  return `<span class="tag g">${t}</span>`;
+}
+function cutRows(c) {
+  if (!c) return "";
+  let r = c.last ? `<tr><td>Last price cut</td><td>${day(c.last)} · ${ago(c.last)}</td></tr>` : "";
+  c.seen.forEach((x, i) => r += `<tr><td>${ORD[i] || (i + 1) + "th"} cut seen by the scanner</td><td>${k(x.from)} → ${k(x.to)} on ${day(x.date)}</td></tr>`);
+  if (!c.seen.length) r += `<tr><td>Cut amount</td><td>Not shown by Rightmove. Tracked from now on</td></tr>`;
+  if (c.listed) r += `<tr><td>First listed</td><td>${day(c.listed)}</td></tr>`;
+  return r;
+}
 function cls(n) { return n >= 75 ? "s-hi" : n >= 55 ? "s-mid" : "s-lo"; }
 function sign(n) { return n == null ? "" : n >= 0 ? "pos" : "neg"; }
 
 function card(d) {
   const m = d.b[st.buyer];
   const tags = [];
-  if (d.reduced) tags.push('<span class="tag g">Reduced</span>');
+  if (d.reduced || d.cuts) tags.push(cutTag(d.cuts || {seen: [], last: null}));
   if (d.days != null && d.days > 120) tags.push(`<span class="tag g">${d.days} days listed</span>`);
   if (d.auction) tags.push('<span class="tag w">Auction / modern method</span>');
   if (d.tenure && /lease/i.test(d.tenure)) tags.push('<span class="tag w">Leasehold</span>');
@@ -112,6 +134,7 @@ function card(d) {
     <div class="tags">${tags.join("")}</div>
     <details><summary>More detail</summary>
       <table>
+        ${cutRows(d.cuts)}
         <tr><td>Stamp duty (${BUYER[st.buyer]})</td><td>${gbp(m.stamp)}</td></tr>
         <tr><td>Estimated value</td><td>${gbp(d.value)}${d.discount != null ? ` (${d.discount > 0 ? d.discount.toFixed(0) + "% below" : Math.abs(d.discount).toFixed(0) + "% above"})` : ""}</td></tr>
         <tr><td>Rent evidence</td><td>${esc(d.rent_source || "–")}</td></tr>
