@@ -76,7 +76,7 @@
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
-<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="panel.css?v=202612141202">
 </head>
 <body>
 <header>
@@ -107,7 +107,7 @@
   </div>
 </header>
 <main id="list"></main>
-<script src="panel.js"></script>
+<script src="panel.js?v=202612141202"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
