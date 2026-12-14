@@ -11,6 +11,8 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom:env(safe-area-inset-bottom); }
   header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:12px 14px 10px; }
+  header > * { max-width:1280px; margin-left:auto; margin-right:auto; }
+  header > .seg { margin-top:10px; }
   h1 { font-size:17px; margin:0 0 2px; letter-spacing:-.01em; }
   .sub { color:var(--muted); font-size:12px; }
   .seg { display:flex; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:10px; }
@@ -19,6 +21,25 @@
   .row { display:flex; gap:8px; margin-top:8px; }
   select { flex:1; min-width:0; background:#fff; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:7px; font-size:13px; }
   main { padding:10px 12px 40px; max-width:720px; margin:0 auto; }
+  main.wide { max-width:1280px; padding:10px 0 40px; }
+  .seg.mini { flex:none; margin-top:0; } .seg.mini button { flex:none; padding:7px 12px; }
+  .tw { background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow-x:auto; }
+  table.lt { width:100%; border-collapse:collapse; font-size:14px; margin:0; }
+  table.lt > thead > tr > th { font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; text-align:left; padding:10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.lt th.srt { cursor:pointer; user-select:none; }
+  table.lt > tbody > tr > td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; text-align:left; font-weight:400; }
+  table.lt > tbody > tr > td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .lt tr.r { cursor:pointer; } .lt tr.r:hover { background:#fafaf7; } .lt tr.sel { background:#eef5f2; }
+  .lt tr.det > td { background:#fbfaf7; padding:4px 14px 14px; }
+  .detw { max-width:640px; }
+  .detw table td { text-align:left; } .detw table td:last-child { text-align:right; font-weight:600; }
+  .mob { display:none; font-size:13px; padding:8px 0 2px; }
+  .thumb { width:72px; height:50px; border-radius:6px; object-fit:cover; background:var(--soft); display:block; }
+  .sc { display:inline-flex; align-items:center; justify-content:center; width:40px; height:30px; border-radius:7px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .t1 { font-weight:600; } .t2 { color:var(--muted); font-size:12.5px; font-weight:400; max-width:330px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:99px; background:var(--chip); color:var(--accent); font-size:11.5px; font-weight:600; white-space:nowrap; }
+  .chip.warn { background:#fbeee9; color:var(--bad); } .chip.amber { background:#f7ecd6; color:var(--warn); } .chip.grey { background:var(--soft); color:var(--muted); }
+  @media (max-width:900px) { .hide-sm { display:none; } .mob { display:block; } .thumb { width:56px; height:40px; } table.lt > tbody > tr > td, table.lt > thead > tr > th { padding:8px 6px; } .t2 { max-width:44vw; } .lt { font-size:13px; } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:12px; margin-bottom:10px; }
   .photo { display:block; position:relative; margin:-12px -12px 10px; aspect-ratio:3/2; background:var(--soft); border-radius:10px 10px 0 0; overflow:hidden; }
   .photo img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -59,10 +80,12 @@
     <button data-b="ftb">First-time buyer</button><button data-b="individual">Individual</button><button data-b="company">Company</button>
   </div>
   <div class="row">
+    <div class="seg mini" id="view"><button data-v="list">List</button><button data-v="cards">Cards</button></div>
     <select id="sort">
       <option value="score">Best score</option><option value="after_tax">Cashflow after tax</option>
       <option value="yield">Gross yield</option><option value="flip_after_tax">Flip profit after tax</option>
       <option value="price">Lowest price</option><option value="discount">Biggest discount</option>
+      <option value="value">Highest value</option><option value="rent">Highest rent</option><option value="days">Longest listed</option>
     </select>
     <select id="strat">
       <option value="">All strategies</option><option value="btl">Buy-to-let best</option>
@@ -82,7 +105,7 @@ const k = n => n == null ? "–" : (n < 0 ? "−£" : "£") + (Math.abs(n) / 100
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STRAT = {btl:"BTL", flip:"Flip", bmv:"BMV", hmo:"HMO"};
 const BUYER = {ftb:"first-time buyer", individual:"individual (no surcharge)", company:"limited company"};
-const st = Object.assign({buyer:"ftb", sort:"score", strat:"", max:""}, JSON.parse(localStorage.getItem("df") || "{}"));
+const st = Object.assign({buyer:"ftb", sort:"score", dir:1, strat:"", max:"", view:"list", open:null}, JSON.parse(localStorage.getItem("df") || "{}"));
 let data = null;
 
 const ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
@@ -137,7 +160,14 @@ function card(d) {
     </div>
     <div class="tags">${tags.join("")}</div>
     <details><summary>More detail</summary>
-      <table>
+      ${detailHTML(d, m)}
+    </details>
+    <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on Rightmove ↗</a>
+  </div>`;
+}
+
+function detailHTML(d, m) {
+  return `<table>
         ${cutRows(d.cuts)}
         <tr><td>Stamp duty (${BUYER[st.buyer]})</td><td>${gbp(m.stamp)}</td></tr>
         <tr><td>Estimated value</td><td>${gbp(d.value)}${d.discount != null ? ` (${d.discount > 0 ? d.discount.toFixed(0) + "% below" : Math.abs(d.discount).toFixed(0) + "% above"})` : ""}</td></tr>
@@ -149,10 +179,37 @@ function card(d) {
         ${m.hmo_rooms ? `<tr><td>HMO (${m.hmo_rooms} rooms) cashflow / after tax</td><td>${gbp(m.hmo_cashflow)} / ${gbp(m.hmo_after_tax)}</td></tr>` : ""}
         <tr><td>Scores BTL · BMV · Flip · HMO</td><td>${["btl","bmv","flip","hmo"].map(s => m.scores?.[s] ?? "–").join(" · ")}</td></tr>
       </table>
-      ${d.flags.length ? `<ul class="flags">${d.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
-    </details>
-    <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on Rightmove ↗</a>
-  </div>`;
+      ${d.flags.length ? `<ul class="flags">${d.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}`;
+}
+
+const COLS = [
+  {k:"", t:""}, {k:"score", t:"Score"}, {k:"", t:"Property"}, {k:"price", t:"Price"}, {k:"value", t:"Est. value", hs:1},
+  {k:"discount", t:"vs value"}, {k:"rent", t:"Rent", hs:1}, {k:"yield", t:"Yield"}, {k:"after_tax", t:"Cashflow (after tax)", hs:1},
+  {k:"flip_after_tax", t:"Flip after tax", hs:1}, {k:"days", t:"Days", hs:1}, {k:"", t:"Best"}];
+function listHTML(rows) {
+  const head = "<thead><tr>" + COLS.map(c => `<th class="${c.hs ? "hide-sm" : ""} ${c.k ? "srt" : ""}" ${c.k ? `data-k="${c.k}"` : ""}>${c.t}${c.k && st.sort === c.k ? (st.dir < 0 ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr></thead>";
+  const body = rows.map(d => {
+    const m = d.b[st.buyer], open = st.open === d.id;
+    const flags = d.flags.length ? `<span class="chip warn" title="${esc(d.flags.join("\n"))}">⚑ ${d.flags.length}</span>` : "";
+    const cut = d.reduced || d.cuts ? `<span class="chip amber">Reduced${d.cuts && d.cuts.last ? " " + day(d.cuts.last) : ""}</span>` : "";
+    return `<tr class="r ${open ? "sel" : ""}" data-id="${esc(d.id)}">
+      <td>${d.image ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(d.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="thumb"></div>'}</td>
+      <td><span class="sc ${cls(m.score)}">${m.score}</span></td>
+      <td><div class="t1">${esc(d.title)} ${cut} ${d.auction ? '<span class="chip grey">Auction</span>' : ""} ${flags}</div><div class="t2">${esc(d.address)}</div></td>
+      <td class="num"><b>${gbp(d.price)}</b>${d.qualifier ? `<div class="t2">${esc(d.qualifier)}</div>` : ""}</td>
+      <td class="num hide-sm">${gbp(d.value)}${d.confidence === "low" ? '<div class="t2">low conf.</div>' : ""}</td>
+      <td class="num ${d.discount > 0 ? "pos" : d.discount < 0 ? "neg" : ""}">${d.discount == null ? "–" : (d.discount > 0 ? "−" : "+") + Math.abs(d.discount).toFixed(0) + "%"}</td>
+      <td class="num hide-sm">${gbp(d.rent)}${(d.rent_source || "").includes("baseline") ? '<div class="t2">baseline</div>' : ""}</td>
+      <td class="num">${d.yield != null ? d.yield.toFixed(1) + "%" : "–"}</td>
+      <td class="num hide-sm ${sign(m.cashflow)}">${gbp(m.cashflow)}<div class="t2">${gbp(m.after_tax)} after tax</div></td>
+      <td class="num hide-sm ${sign(m.flip_after_tax)}">${gbp(m.flip_after_tax)}</td>
+      <td class="num hide-sm">${d.days ?? "–"}</td>
+      <td>${m.best ? `<span class="chip">${STRAT[m.best]}</span>` : ""}</td></tr>` +
+      (open ? `<tr class="det"><td colspan="${COLS.length}"><div class="detw">
+        <div class="mob">Rent ${gbp(d.rent)} · cashflow <b class="${sign(m.cashflow)}">${gbp(m.cashflow)}</b> (${gbp(m.after_tax)} after tax) · flip ${k(m.flip_after_tax)} after tax · ${d.days ?? "?"} days listed</div>
+        ${detailHTML(d, m)}<a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on Rightmove ↗</a></div></td></tr>` : "");
+  }).join("");
+  return `<div class="tw"><table class="lt">${head}<tbody>${body}</tbody></table></div>`;
 }
 
 function render() {
@@ -167,20 +224,34 @@ function render() {
       case "yield": return d.yield ?? -1e9;
       case "flip_after_tax": return m.flip_after_tax ?? -1e9;
       case "price": return -d.price;
+      case "value": return d.value ?? -1e9;
+      case "rent": return d.rent ?? -1e9;
+      case "days": return d.days ?? -1e9;
       case "discount": return d.discount ?? -1e9;
       default: return m.score;
     }
   };
   const rows = data.deals.filter(d => (!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max))
-                         .sort((a, b) => val(b) - val(a)).slice(0, 50);
-  $("#list").innerHTML = (rows.length ? rows.map(card).join("") : '<div class="empty">No houses match.</div>') +
+                         .sort((a, b) => (val(b) - val(a)) * (st.dir || 1));
+  document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === st.view));
+  $("#list").className = st.view === "list" ? "wide" : "";
+  $("#list").innerHTML = (!rows.length ? '<div class="empty">No houses match.</div>' : st.view === "list" ? listHTML(rows) : rows.slice(0, 50).map(card).join("")) +
     `<p class="note">Read-only snapshot from the Deal Finder on the home PC. Figures are estimates: ${data.assumptions.ltv}% LTV at ${data.assumptions.mortgage_rate}% interest-only,
      ${data.assumptions.management_pct}% management, ${data.assumptions.voids_maint_pct}% voids &amp; maintenance, ${data.assumptions.income_tax_rate}% income tax.
      First-time buyer stamp duty relief only applies to a home you will live in. Big "below value" figures need checking against the listing and sold prices before you trust them.</p>`;
 }
 
 document.querySelectorAll("#buyer button").forEach(b => b.onclick = () => { st.buyer = b.dataset.b; render(); });
-$("#sort").onchange = e => { st.sort = e.target.value; render(); };
+$("#sort").onchange = e => { st.sort = e.target.value; st.dir = 1; render(); };
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => { st.view = b.dataset.v; render(); });
+$("#list").addEventListener("click", e => {
+  const th = e.target.closest("th[data-k]");
+  if (th) { if (st.sort === th.dataset.k) st.dir = -(st.dir || 1); else { st.sort = th.dataset.k; st.dir = 1; }
+    if (![...$("#sort").options].some(o => o.value === st.sort)) $("#sort").value = ""; render(); return; }
+  if (e.target.closest("a, .det")) return;
+  const tr = e.target.closest("tr.r");
+  if (tr) { st.open = st.open === tr.dataset.id ? null : tr.dataset.id; render(); }
+});
 $("#strat").onchange = e => { st.strat = e.target.value; render(); };
 $("#max").onchange = e => { st.max = e.target.value; render(); };
 
