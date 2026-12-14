@@ -76,7 +76,7 @@
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
-<link rel="stylesheet" href="panel.css?v=202612141235">
+<link rel="stylesheet" href="panel.css?v=202612141252">
 </head>
 <body>
 <header>
@@ -107,7 +107,7 @@
   </div>
 </header>
 <main id="list"></main>
-<script src="panel.js?v=202612141235"></script>
+<script src="panel.js?v=202612141252"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
@@ -277,10 +277,13 @@ function render() {
     }
   };
   const nW = Object.keys(W).length;
+  ["#strat", "#max"].forEach(q => { const el = $(q); el.disabled = st.scope === "watch"; el.title = el.disabled ? "Filters don't apply to the watch list" : ""; });
   document.querySelectorAll("#scope button").forEach(b => { b.classList.toggle("on", b.dataset.s === st.scope);
     if (b.dataset.s === "watch") b.textContent = `★ Watch list${nW ? " (" + nW + ")" : ""}`; });
   const inScope = d => st.scope === "watch" ? !!W[d.id] : !d.sold && (st.scope === "all" || d.top);
-  const rows = data.deals.filter(d => inScope(d) && (!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max))
+  // the watch list always shows everything you starred; strategy and price filters only narrow Top deals / All houses
+  const watchView = st.scope === "watch";
+  const rows = data.deals.filter(d => inScope(d) && (watchView || ((!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max))))
                          .sort((a, b) => (val(b) - val(a)) * (st.dir || 1));
   // watched houses no longer in the data (sold, withdrawn or now over budget)
   const ids = new Set(data.deals.map(d => d.id));
