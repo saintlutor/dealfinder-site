@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1115">
+<title>Deal Finder · Birmingham</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#262b35; --text:#e8eaed; --muted:#8b93a1; --good:#3ecf8e; --warn:#f5b041; --bad:#ef5350; --accent:#5b9dff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom:env(safe-area-inset-bottom); }
+  header { position:sticky; top:0; z-index:5; background:rgba(15,17,21,.96); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:12px 14px 10px; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; }
+  .seg { display:flex; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:3px; margin-top:10px; }
+  .seg button { flex:1; background:none; border:0; color:var(--muted); padding:7px 4px; border-radius:7px; font-size:13px; font-weight:600; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .row { display:flex; gap:8px; margin-top:8px; }
+  select { flex:1; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px; font-size:13px; }
+  main { padding:10px 12px 40px; max-width:720px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .top { display:flex; gap:10px; align-items:flex-start; }
+  .score { min-width:46px; height:46px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
+  .score small { font-size:9px; font-weight:700; text-transform:uppercase; opacity:.85; }
+  .s-hi { background:rgba(62,207,142,.16); color:var(--good); } .s-mid { background:rgba(245,176,65,.16); color:var(--warn); } .s-lo { background:rgba(239,83,80,.14); color:var(--bad); }
+  .t { flex:1; min-width:0; }
+  .t b { font-size:15px; }
+  .addr { color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .price { font-weight:800; font-size:16px; text-align:right; white-space:nowrap; }
+  .price small { display:block; color:var(--muted); font-weight:500; font-size:11px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+  .stat { background:#1d212a; border-radius:8px; padding:6px 8px; }
+  .stat span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.03em; }
+  .stat b { font-size:14px; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .tags { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .tag { font-size:11px; padding:2px 7px; border-radius:20px; background:#232833; color:var(--muted); }
+  .tag.w { background:rgba(245,176,65,.14); color:var(--warn); } .tag.g { background:rgba(62,207,142,.13); color:var(--good); }
+  details { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
+  summary { color:var(--accent); font-size:13px; cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
+  td { padding:4px 0; border-bottom:1px solid #20242d; } td:last-child { text-align:right; font-weight:600; }
+  .flags { margin:6px 0 0; padding-left:18px; color:var(--warn); font-size:12px; }
+  a.go { display:block; text-align:center; margin-top:10px; padding:9px; border-radius:8px; background:#1f2b40; color:var(--accent); text-decoration:none; font-weight:600; font-size:14px; }
+  .note { color:var(--muted); font-size:12px; margin:14px 4px; }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Deal Finder · Birmingham houses</h1>
+  <div class="sub" id="meta">Loading…</div>
+  <div class="seg" id="buyer">
+    <button data-b="ftb">First-time buyer</button><button data-b="individual">Individual</button><button data-b="company">Company</button>
+  </div>
+  <div class="row">
+    <select id="sort">
+      <option value="score">Best score</option><option value="after_tax">Cashflow after tax</option>
+      <option value="yield">Gross yield</option><option value="flip_after_tax">Flip profit after tax</option>
+      <option value="price">Lowest price</option><option value="discount">Biggest discount</option>
+    </select>
+    <select id="strat">
+      <option value="">All strategies</option><option value="btl">Buy-to-let best</option>
+      <option value="flip">Flip / BRRR best</option><option value="bmv">Below market best</option><option value="hmo">HMO best</option>
+    </select>
+    <select id="max">
+      <option value="">Any price</option><option value="125000">≤ £125k</option><option value="150000">≤ £150k</option>
+      <option value="175000">≤ £175k</option><option value="200000">≤ £200k</option>
+    </select>
+  </div>
+</header>
+<main id="list"></main>
+<script>
+const $ = s => document.querySelector(s);
+const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
+const k = n => n == null ? "–" : (n < 0 ? "−£" : "£") + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100000 ? 0 : 1).replace(/\.0$/, "") + "k";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STRAT = {btl:"BTL", flip:"Flip", bmv:"BMV", hmo:"HMO"};
+const BUYER = {ftb:"first-time buyer", individual:"individual (no surcharge)", company:"limited company"};
+const st = Object.assign({buyer:"ftb", sort:"score", strat:"", max:""}, JSON.parse(localStorage.getItem("df") || "{}"));
+let data = null;
+
+function cls(n) { return n >= 75 ? "s-hi" : n >= 55 ? "s-mid" : "s-lo"; }
+function sign(n) { return n == null ? "" : n >= 0 ? "pos" : "neg"; }
+
+function card(d) {
+  const m = d.b[st.buyer];
+  const tags = [];
+  if (d.reduced) tags.push('<span class="tag g">Reduced</span>');
+  if (d.days != null && d.days > 120) tags.push(`<span class="tag g">${d.days} days listed</span>`);
+  if (d.auction) tags.push('<span class="tag w">Auction / modern method</span>');
+  if (d.tenure && /lease/i.test(d.tenure)) tags.push('<span class="tag w">Leasehold</span>');
+  if (d.confidence) tags.push(`<span class="tag">Value: ${esc(d.confidence)} confidence</span>`);
+  if (d.epc) tags.push(`<span class="tag">EPC ${esc(d.epc)}</span>`);
+  return `<div class="card">
+    <div class="top">
+      <div class="score ${cls(m.score)}">${m.score}<small>${STRAT[m.best] || ""}</small></div>
+      <div class="t"><b>${esc(d.title || (d.beds + " bed " + (d.type || "house")))}</b><div class="addr">${esc(d.address)}</div>
+        <div class="addr">${esc(d.outcode)} ${esc(d.area)}</div></div>
+      <div class="price">${k(d.price)}<small>${esc(d.qualifier || "")}</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Rent pcm</span><b>${gbp(d.rent)}</b></div>
+      <div class="stat"><span>Yield</span><b>${d.yield != null ? d.yield.toFixed(1) + "%" : "–"}</b></div>
+      <div class="stat"><span>Cash in</span><b>${k(m.cash_in)}</b></div>
+      <div class="stat"><span>Cashflow/mo</span><b class="${sign(m.cashflow)}">${gbp(m.cashflow)}</b></div>
+      <div class="stat"><span>After tax/mo</span><b class="${sign(m.after_tax)}">${gbp(m.after_tax)}</b></div>
+      <div class="stat"><span>Flip after tax</span><b class="${sign(m.flip_after_tax)}">${k(m.flip_after_tax)}</b></div>
+    </div>
+    <div class="tags">${tags.join("")}</div>
+    <details><summary>More detail</summary>
+      <table>
+        <tr><td>Stamp duty (${BUYER[st.buyer]})</td><td>${gbp(m.stamp)}</td></tr>
+        <tr><td>Estimated value</td><td>${gbp(d.value)}${d.discount != null ? ` (${d.discount > 0 ? d.discount.toFixed(0) + "% below" : Math.abs(d.discount).toFixed(0) + "% above"})` : ""}</td></tr>
+        <tr><td>Rent evidence</td><td>${esc(d.rent_source || "–")}</td></tr>
+        <tr><td>Cash-on-cash return</td><td>${m.coc != null ? m.coc + "%" : "–"}</td></tr>
+        <tr><td>Refurb (${esc(m.refurb_level || "?")})</td><td>${gbp(m.refurb)}</td></tr>
+        <tr><td>Flip profit before / after tax</td><td>${k(m.flip_profit)} / ${k(m.flip_after_tax)}</td></tr>
+        <tr><td>Flip cash needed</td><td>${k(m.flip_cash)}</td></tr>
+        ${m.hmo_rooms ? `<tr><td>HMO (${m.hmo_rooms} rooms) cashflow / after tax</td><td>${gbp(m.hmo_cashflow)} / ${gbp(m.hmo_after_tax)}</td></tr>` : ""}
+        <tr><td>Scores BTL · BMV · Flip · HMO</td><td>${["btl","bmv","flip","hmo"].map(s => m.scores?.[s] ?? "–").join(" · ")}</td></tr>
+      </table>
+      ${d.flags.length ? `<ul class="flags">${d.flags.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+    </details>
+    <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on Rightmove ↗</a>
+  </div>`;
+}
+
+function render() {
+  localStorage.setItem("df", JSON.stringify(st));
+  document.querySelectorAll("#buyer button").forEach(b => b.classList.toggle("on", b.dataset.b === st.buyer));
+  $("#sort").value = st.sort; $("#strat").value = st.strat; $("#max").value = st.max;
+  if (!data) return;
+  const val = d => {
+    const m = d.b[st.buyer];
+    switch (st.sort) {
+      case "after_tax": return m.after_tax ?? -1e9;
+      case "yield": return d.yield ?? -1e9;
+      case "flip_after_tax": return m.flip_after_tax ?? -1e9;
+      case "price": return -d.price;
+      case "discount": return d.discount ?? -1e9;
+      default: return m.score;
+    }
+  };
+  const rows = data.deals.filter(d => (!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max))
+                         .sort((a, b) => val(b) - val(a)).slice(0, 50);
+  $("#list").innerHTML = (rows.length ? rows.map(card).join("") : '<div class="empty">No houses match.</div>') +
+    `<p class="note">Read-only snapshot from the Deal Finder on the home PC. Figures are estimates: ${data.assumptions.ltv}% LTV at ${data.assumptions.mortgage_rate}% interest-only,
+     ${data.assumptions.management_pct}% management, ${data.assumptions.voids_maint_pct}% voids &amp; maintenance, ${data.assumptions.income_tax_rate}% income tax.
+     First-time buyer stamp duty relief only applies to a home you will live in. Big "below value" figures need checking against the listing and sold prices before you trust them.</p>`;
+}
+
+document.querySelectorAll("#buyer button").forEach(b => b.onclick = () => { st.buyer = b.dataset.b; render(); });
+$("#sort").onchange = e => { st.sort = e.target.value; render(); };
+$("#strat").onchange = e => { st.strat = e.target.value; render(); };
+$("#max").onchange = e => { st.max = e.target.value; render(); };
+
+fetch("deals.json?" + Date.now()).then(r => r.json()).then(d => {
+  data = d;
+  const when = new Date(d.generated);
+  $("#meta").textContent = `Updated ${when.toLocaleString("en-GB", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} · ${d.counts.houses} houses scanned · ${d.deals.length} top deals`;
+  render();
+}).catch(() => { $("#meta").textContent = "Couldn't load deals."; });
+render();
+</script>
+</body>
+</html>
