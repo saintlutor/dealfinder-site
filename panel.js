@@ -174,6 +174,7 @@ function panelHTML(d) {
     ${!det.detail_fetched ? '<p class="hint">Read from the search results only: postcode, size and lease come from the full listing, which the PC fetches for promising houses.</p>' : ""}
     <p class="hint">Change the offer, rent or refurb on the dashboard on the home PC; this page is read-only.</p>
     <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on ${srcName(d)} ↗</a>
+    ${mapBlock(d, det)}
   </div>`;
   const ev = `<div class="pev">
     <h4>Comparable sales (${(det.comps || []).length}${(det.comps || []).length > 15 ? ", nearest 15 used" : ""})</h4>
@@ -212,3 +213,66 @@ document.addEventListener("keydown", e => {
   if (!st.open || !["ArrowLeft", "ArrowRight"].includes(e.key) || /input|select|textarea/i.test(document.activeElement.tagName)) return;
   stepGallery(st.open, e.key === "ArrowRight" ? 1 : -1);
 });
+
+// ---- area map: the house, its comparable sales, rent evidence and room lets (Leaflet + OpenStreetMap, loaded on first use)
+let leafletReady = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletReady) return leafletReady;
+  leafletReady = new Promise((ok, fail) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin = "";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; js.crossOrigin = "";
+    js.onload = ok; js.onerror = fail;
+    document.head.appendChild(js);
+  });
+  return leafletReady;
+}
+
+function mapBlock(d, det) {
+  if (det.lat == null) return "";
+  return `<h4>Area map</h4><div class="amap" data-map="${esc(d.id)}"></div>
+    <div class="legend"><span><i style="background:#1f6f5c"></i>This house</span><span><i style="background:#3b6fd8"></i>Sold nearby</span>
+      <span><i style="background:#e08a1e"></i>Rentals</span>${(det.room_comps || []).length ? '<span><i style="background:#8a4fd0"></i>Room lets</span>' : ""}
+      <span><i class="ring"></i>½ mile</span></div>`;
+}
+
+function initMaps() {
+  const boxes = [...document.querySelectorAll(".amap:not(.ready)")];
+  if (!boxes.length) return;
+  loadLeaflet().then(() => boxes.forEach(box => {
+    const det = DET[box.dataset.map];
+    if (!det || box.classList.contains("ready")) return;
+    box.classList.add("ready");
+    // fill the space beside the photos and evidence on wide screens
+    const panel = box.closest(".panel"), ev = panel && panel.querySelector(".pev");
+    if (ev && getComputedStyle(panel).gridTemplateColumns.split(" ").length > 1) {
+      const room = ev.getBoundingClientRect().bottom - box.getBoundingClientRect().top - 40;
+      box.style.height = Math.max(320, Math.min(room, 900)) + "px";
+    }
+    const map = L.map(box, {scrollWheelZoom: false, attributionControl: true}).setView([det.lat, det.lng], 15);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
+    const pts = [[det.lat, det.lng]];
+    const dot = (lat, lng, color, html, r = 6) => {
+      if (lat == null || lng == null) return;
+      pts.push([lat, lng]);
+      L.circleMarker([lat, lng], {radius: r, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: .9}).bindPopup(html).addTo(map);
+    };
+    (det.comps || []).slice(0, 15).forEach(c => dot(c.lat, c.lng, "#3b6fd8",
+      `<b>${esc(c.address)}</b><br>Sold ${gbp(c.price)} · ${esc(c.date)}<br>Today ≈ ${gbp(c.adj_price)}${c.tenure ? " · " + (c.tenure === "L" ? "leasehold" : "freehold") : ""}`));
+    (det.rent_comps || []).forEach(c => dot(c.lat, c.lng, "#e08a1e",
+      `<b>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.address)}</a>` : esc(c.address)}</b><br>${gbp(c.rent)} pcm${c.beds ? " · " + c.beds + " bed" : ""}`));
+    (det.room_comps || []).forEach(c => dot(c.lat, c.lng, "#8a4fd0",
+      `<b>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.address)}</a>` : esc(c.address)}</b><br>Room ${gbp(c.rent)} pcm`, 5));
+    L.circle([det.lat, det.lng], {radius: 804.7, color: "#1f6f5c", weight: 1, dashArray: "4 4", fill: false, interactive: false}).addTo(map);
+    const d = data.deals.find(x => x.id === det.id);
+    L.circleMarker([det.lat, det.lng], {radius: 10, color: "#fff", weight: 3, fillColor: "#1f6f5c", fillOpacity: 1})
+      .bindPopup(`<b>${esc(d ? d.title : "This house")}</b><br>${esc(d ? d.address : "")}${d ? "<br>" + gbp(d.price) : ""}`).addTo(map);
+    if (pts.length > 1) map.fitBounds(pts, {padding: [24, 24], maxZoom: 16});
+  })).catch(() => boxes.forEach(b => { b.classList.add("ready"); b.innerHTML = '<p class="hint" style="padding:12px">Map couldn\'t load.</p>'; }));
+}

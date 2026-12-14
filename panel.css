@@ -93,3 +93,10 @@ button.foldb:hover { background:var(--soft); }
 /* the opened panel always fits the visible part of the table, even when the table itself scrolls sideways */
 table.lt tr.det .panel, table.lt tr.det .mob { position:sticky; left:12px; width:calc(var(--tw, 100%) - 24px); max-width:calc(var(--tw, 100%) - 24px); box-sizing:border-box; }
 .gal .gnav { z-index:2; }
+/* area map */
+.amap { height:380px; border-radius:10px; border:1px solid var(--line); background:#e9e6df; z-index:0; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin-top:6px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; border:1.5px solid #fff; box-shadow:0 0 0 1px #0002; }
+.legend i.ring { background:none; border:1.5px dashed #1f6f5c; box-shadow:none; }
+.leaflet-popup-content { font-size:12.5px; line-height:1.4; }
+.leaflet-popup-content a { color:var(--accent); }
