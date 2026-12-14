@@ -4,46 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#ffffff">
 <title>Deal Finder · Birmingham</title>
 <style>
-  :root { --bg:#0f1115; --card:#171a21; --line:#262b35; --text:#e8eaed; --muted:#8b93a1; --good:#3ecf8e; --warn:#f5b041; --bad:#ef5350; --accent:#5b9dff; }
+  :root { --bg:#f6f5f2; --card:#fff; --line:#e4e2dc; --soft:#f0eee9; --text:#1d1f23; --muted:#6b6f76; --good:#1f7a4d; --warn:#8a5a12; --bad:#b4442f; --accent:#1f6f5c; --chip:#eef3f1; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom:env(safe-area-inset-bottom); }
-  header { position:sticky; top:0; z-index:5; background:rgba(15,17,21,.96); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:12px 14px 10px; }
-  h1 { font-size:18px; margin:0 0 2px; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom:env(safe-area-inset-bottom); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:12px 14px 10px; }
+  h1 { font-size:17px; margin:0 0 2px; letter-spacing:-.01em; }
   .sub { color:var(--muted); font-size:12px; }
-  .seg { display:flex; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:3px; margin-top:10px; }
-  .seg button { flex:1; background:none; border:0; color:var(--muted); padding:7px 4px; border-radius:7px; font-size:13px; font-weight:600; }
+  .seg { display:flex; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:10px; }
+  .seg button { flex:1; background:none; border:0; color:var(--muted); padding:8px 4px; font-size:13px; font-weight:500; }
   .seg button.on { background:var(--accent); color:#fff; }
   .row { display:flex; gap:8px; margin-top:8px; }
-  select { flex:1; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px; font-size:13px; }
+  select { flex:1; min-width:0; background:#fff; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:7px; font-size:13px; }
   main { padding:10px 12px 40px; max-width:720px; margin:0 auto; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:12px; margin-bottom:10px; }
   .top { display:flex; gap:10px; align-items:flex-start; }
-  .score { min-width:46px; height:46px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
+  .score { min-width:44px; height:44px; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:700; font-size:17px; font-variant-numeric:tabular-nums; }
   .score small { font-size:9px; font-weight:700; text-transform:uppercase; opacity:.85; }
-  .s-hi { background:rgba(62,207,142,.16); color:var(--good); } .s-mid { background:rgba(245,176,65,.16); color:var(--warn); } .s-lo { background:rgba(239,83,80,.14); color:var(--bad); }
+  .s-hi { background:#dcefe5; color:var(--good); } .s-mid { background:#f7ecd6; color:var(--warn); } .s-lo { background:var(--soft); color:var(--muted); }
   .t { flex:1; min-width:0; }
   .t b { font-size:15px; }
-  .addr { color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .price { font-weight:800; font-size:16px; text-align:right; white-space:nowrap; }
+  .addr { color:var(--muted); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .price { font-weight:700; font-size:16px; text-align:right; white-space:nowrap; }
   .price small { display:block; color:var(--muted); font-weight:500; font-size:11px; }
   .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
-  .stat { background:#1d212a; border-radius:8px; padding:6px 8px; }
-  .stat span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.03em; }
-  .stat b { font-size:14px; }
+  .stat { background:var(--soft); border-radius:8px; padding:6px 8px; }
+  .stat span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+  .stat b { font-size:14px; font-variant-numeric:tabular-nums; }
   .pos { color:var(--good); } .neg { color:var(--bad); }
   .tags { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
-  .tag { font-size:11px; padding:2px 7px; border-radius:20px; background:#232833; color:var(--muted); }
-  .tag.w { background:rgba(245,176,65,.14); color:var(--warn); } .tag.g { background:rgba(62,207,142,.13); color:var(--good); }
+  .tag { font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--soft); color:var(--muted); }
+  .tag.w { background:#f7ecd6; color:var(--warn); } .tag.g { background:var(--chip); color:var(--accent); }
   details { margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
-  summary { color:var(--accent); font-size:13px; cursor:pointer; list-style:none; }
+  summary { color:var(--accent); font-size:13px; font-weight:600; cursor:pointer; list-style:none; }
   summary::-webkit-details-marker { display:none; }
   table { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
-  td { padding:4px 0; border-bottom:1px solid #20242d; } td:last-child { text-align:right; font-weight:600; }
-  .flags { margin:6px 0 0; padding-left:18px; color:var(--warn); font-size:12px; }
-  a.go { display:block; text-align:center; margin-top:10px; padding:9px; border-radius:8px; background:#1f2b40; color:var(--accent); text-decoration:none; font-weight:600; font-size:14px; }
+  td { padding:5px 0; border-bottom:1px solid var(--line); } td:last-child { text-align:right; font-weight:600; }
+  .flags { margin:6px 0 0; padding-left:18px; color:var(--bad); font-size:12px; }
+  a.go { display:block; text-align:center; margin-top:10px; padding:9px; border-radius:8px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; font-size:14px; }
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
