@@ -145,7 +145,7 @@ function panelHTML(d) {
       <div><span>Overall score</span><b>${a.score}${a.bonus ? ` <small class="hint">(+${a.bonus})</small>` : ""}</b></div>
       <div><span>Est. value</span><b>${gbp(v.value)}</b></div>
       <div><span>Rent estimate</span><b>${gbp(a.rent && a.rent.monthly)}</b></div>
-      <div><span>Type</span><b class="sm">${esc(det.sub_type || "—")}</b></div>
+      <div><span>Type · sale</span><b class="sm">${esc(det.sub_type || "—")}</b><div class="t2" title="${SALE[saleOf(d)][2]}">${SALE[saleOf(d)][0]}</div></div>
       <div><span>Size · EPC</span><b class="sm">${ep.sqft ? ep.sqft + " sq ft" : "not stated"}${ep.band ? ` · ${esc(ep.band)}` : ""}</b></div>
       <div><span>On market</span><b class="sm">${d.days ?? "?"} days</b></div>
       ${sd.amount != null ? `<div class="sd ${sd.buyer_type === "company" ? "co" : sd.first_time_buyer && sd.amount === 0 ? "ftb" : ""}">

@@ -76,7 +76,7 @@
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
-<link rel="stylesheet" href="panel.css?v=202612141233">
+<link rel="stylesheet" href="panel.css?v=202612141235">
 </head>
 <body>
 <header>
@@ -107,7 +107,7 @@
   </div>
 </header>
 <main id="list"></main>
-<script src="panel.js?v=202612141233"></script>
+<script src="panel.js?v=202612141235"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
@@ -169,7 +169,7 @@ function card(d) {
   const tags = [];
   if (d.reduced || d.cuts) tags.push(cutTag(d.cuts || {seen: [], last: null}));
   if (d.days != null && d.days > 120) tags.push(`<span class="tag g">${d.days} days listed</span>`);
-  if (d.auction) tags.push('<span class="tag w">Auction / modern method</span>');
+  tags.push(`<span class="tag ${saleOf(d) === "private" ? "" : "w"}" title="${SALE[saleOf(d)][2]}">${SALE[saleOf(d)][0]}</span>`);
   if (d.tenure && /lease/i.test(d.tenure)) tags.push('<span class="tag w">Leasehold</span>');
   if (d.confidence) tags.push(`<span class="tag">Value: ${esc(d.confidence)} confidence</span>`);
   if (d.epc) tags.push(`<span class="tag">EPC ${esc(d.epc)}</span>`);
@@ -228,7 +228,7 @@ function listHTML(rows) {
     return `<tr class="r ${open ? "sel" : ""}" data-id="${esc(d.id)}">
       <td>${d.image ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(d.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="thumb"></div>'}</td>
       <td><span class="sc ${cls(m.score)}">${m.score}</span></td>
-      <td><div class="t1">${esc(d.title)} ${d.sold ? '<span class="chip warn">Sold STC</span>' : ""} ${sinceWatch(d)} ${cut} ${d.auction ? '<span class="chip grey">Auction</span>' : ""} ${flags} ${d.source === "onthemarket" ? '<span class="chip grey">OTM</span>' : ""}</div><div class="t2">${esc(d.address)}</div></td>
+      <td><div class="t1">${esc(d.title)} ${d.sold ? '<span class="chip warn">Sold STC</span>' : ""} ${sinceWatch(d)} ${saleChip(d)} ${cut} ${flags} ${d.source === "onthemarket" ? '<span class="chip grey">OTM</span>' : ""}</div><div class="t2">${esc(d.address)}</div></td>
       <td class="num"><b>${gbp(d.price)}</b>${d.qualifier ? `<div class="t2">${esc(d.qualifier)}</div>` : ""}</td>
       <td class="num hide-sm">${gbp(d.value)}${d.confidence === "low" ? '<div class="t2">low conf.</div>' : ""}</td>
       <td class="num ${d.discount > 0 ? "pos" : d.discount < 0 ? "neg" : ""}">${d.discount == null ? "–" : (d.discount > 0 ? "−" : "+") + Math.abs(d.discount).toFixed(0) + "%"}</td>
@@ -250,6 +250,12 @@ function fitPanel() {
   if (tw) tw.style.setProperty("--tw", tw.clientWidth + "px");
 }
 window.addEventListener("resize", fitPanel);
+
+const SALE = {auction: ["Auction", "chip warn", "Traditional auction: you exchange when the hammer falls, usually with a 10% deposit and 28 days to complete. Buyer's fees on top."],
+              mma: ["Modern auction", "chip amber", "Modern method of auction: you pay a non-refundable reservation fee (often 4-6% + VAT) on top of the price, then have 28-56 days to exchange."],
+              private: ["Private sale", "chip grey", "Ordinary sale through an estate agent: offers, negotiation, no reservation fee."]};
+const saleOf = d => d.sale || (d.auction ? "auction" : "private");
+const saleChip = d => { const [t, c, why] = SALE[saleOf(d)]; return `<span class="${c}" title="${why}">${t}</span>`; };
 
 function render() {
   localStorage.setItem("df", JSON.stringify(st));
