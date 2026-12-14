@@ -94,6 +94,9 @@ button.foldb:hover { background:var(--soft); }
 table.lt tr.det .panel, table.lt tr.det .mob { position:sticky; left:12px; width:calc(var(--tw, 100%) - 24px); max-width:calc(var(--tw, 100%) - 24px); box-sizing:border-box; }
 .gal .gnav { z-index:2; }
 .tag.auc { background:#ece8f6; color:#5a3e9e; }
+button.soldb { display:block; width:100%; margin-top:8px; padding:9px; border:1px solid #e9c9bf; border-radius:10px; background:#fff;
+                color:var(--bad); font-weight:700; font-size:13.5px; cursor:pointer; }
+button.soldb:hover { background:#fbeee9; }
 /* what the listing says */
 .rbox { margin:12px 0 4px; }
 .ritem { border-left:3px solid var(--line); background:#fff; border-radius:0 8px 8px 0; padding:8px 11px; margin:6px 0; }

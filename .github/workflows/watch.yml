@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "e.g. watch add rm:123456 otm:7890"
+        description: "e.g. watch add rm:123456 otm:7890, or sold rm:123456"
         required: true
 permissions:
   contents: write
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apply:
-    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, 'watch ') && github.event.issue.user.login == github.repository_owner)
+    if: github.event_name == 'workflow_dispatch' || ((startsWith(github.event.issue.title, 'watch ') || startsWith(github.event.issue.title, 'sold ') || startsWith(github.event.issue.title, 'unsold ')) && github.event.issue.user.login == github.repository_owner)
     runs-on: ubuntu-latest
     env:
       TITLE: ${{ github.event.issue.title || inputs.cmd }}
@@ -31,9 +31,9 @@ jobs:
         run: |
           git config user.name "watch-list bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add watch.json
+          git add watch.json removed.json 2>/dev/null || git add watch.json
           git diff --cached --quiet && exit 0
-          git commit -q -m "Watch list: ${{ steps.apply.outputs.msg }}"
+          git commit -q -m "Owner update: ${{ steps.apply.outputs.msg }}"
           for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
           exit 1
       - name: Close the issue

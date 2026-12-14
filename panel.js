@@ -186,6 +186,7 @@ function panelHTML(d) {
     ${!det.detail_fetched ? '<p class="hint">Read from the search results only: postcode, size and lease come from the full listing, which the PC fetches for promising houses.</p>' : ""}
     <p class="hint">Change the offer, rent or refurb on the dashboard on the home PC; this page is read-only.</p>
     <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on ${srcName(d)} ↗</a>
+    <button class="soldb" data-sold="${esc(d.id)}">${OWNER ? "Sold – remove for everyone" : "Sold? Hide on this device"}</button>
     ${mapBlock(d, det)}
   </div>`;
   const ev = `<div class="pev">

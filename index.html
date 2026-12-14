@@ -85,7 +85,7 @@
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
-<link rel="stylesheet" href="panel.css?v=202612142246">
+<link rel="stylesheet" href="panel.css?v=202612142252">
 </head>
 <body>
 <header>
@@ -121,7 +121,7 @@
   </div>
 </header>
 <main id="list"></main>
-<script src="panel.js?v=202612142243"></script>
+<script src="panel.js?v=202612142252"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
@@ -159,10 +159,27 @@ function rebuildW() {
 }
 function issueURL(op, ids) {
   const long = ids.length > 8;            // long lists go in the body (titles are capped at 256 characters)
-  const t = long ? `watch ${op} ${ids.length} houses` : `watch ${op} ${ids.join(" ")}`;
+  const verb = op === "sold" || op === "unsold" ? op : `watch ${op}`;
+  const t = long ? `${verb} ${ids.length} houses` : `${verb} ${ids.join(" ")}`;
   const body = (long ? ids.join(" ") + " - " : "") + "Tap Submit: the watch list updates in about a minute.";
   return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(body)}`;
 }
+// Sold / removed: REMOVED is removed.json (the owner's "Sold - remove for everyone", applied by the GitHub Action);
+// LH is this device's own hidden houses (a visitor's "Hide on this device", or the owner's removal waiting for the Action).
+let REMOVED = {};
+const LH = JSON.parse(localStorage.getItem("dfh") || "{}");
+const saveLH = () => localStorage.setItem("dfh", JSON.stringify(LH));
+const isGone = id => !!(REMOVED[id] || LH[id]);
+function removeHouse(id) {
+  const d = data.deals.find(x => x.id === id); if (!d) return;
+  LH[id] = {date: new Date().toISOString().slice(0, 10), title: d.title, address: d.address, owner: OWNER};
+  saveLH();
+  if (OWNER) { window.open(issueURL("sold", [id]), "_blank", "noopener"); toast("Tap Submit on GitHub to remove it for everyone."); }
+  else toast("Hidden on this device. Undo at the bottom of the list.");
+  if (st.open === id) st.open = null;
+  render();
+}
+function unhideAll() { for (const k of Object.keys(LH)) if (!LH[k].owner) delete LH[k]; saveLH(); render(); }
 let toastT;
 function toast(msg) { let t = $("#toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
   t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3500); }
@@ -345,10 +362,10 @@ function render() {
   const inScope = d => st.scope === "watch" ? !!W[d.id] : !d.sold && (st.scope === "all" || d.top);
   // the watch list always shows everything you starred; strategy and price filters only narrow Top deals / All houses
   const watchView = st.scope === "watch";
-  const rows = data.deals.filter(d => inScope(d) && (watchView || ((!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max) && saleOK(d))))
+  const rows = data.deals.filter(d => !isGone(d.id) && inScope(d) && (watchView || ((!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max) && saleOK(d))))
                          .sort((a, b) => (val(b) - val(a)) * (st.dir || 1));
   // watched houses no longer in the data (sold, withdrawn or now over budget)
-  const ids = new Set(data.deals.map(d => d.id));
+  const ids = new Set(data.deals.filter(d => !isGone(d.id)).map(d => d.id));
   const gone = st.scope === "watch" ? Object.entries(W).filter(([id]) => !ids.has(id)) : [];
   const goneHTML = gone.length ? `<div class="tw gone"><table class="lt"><tbody>${gone.map(([id, w]) => `<tr>
       <td>${w.image ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="thumb"></div>'}</td>
@@ -366,6 +383,8 @@ function render() {
   document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === st.view));
   $("#list").className = st.view === "list" ? "wide" : "";
   $("#list").innerHTML = banner + (!rows.length && !gone.length ? empty : (rows.length ? (st.view === "list" ? listHTML(page) : page.map(card).join("")) : "") + more + goneHTML) +
+    (() => { const mine = Object.values(LH).filter(x => !x.owner).length, rem = Object.keys(REMOVED).length;
+       return mine || rem ? `<p class="note">${rem ? `${rem} sold / removed by the owner. ` : ""}${mine ? `${mine} hidden on this device · <a href="#" id="unhide">Unhide</a>` : ""}</p>` : ""; })() +
     `<p class="note">Read-only snapshot from the Deal Finder on the home PC. Figures are estimates: ${data.assumptions.ltv}% LTV at ${data.assumptions.mortgage_rate}% interest-only,
      ${data.assumptions.management_pct}% management, ${data.assumptions.voids_maint_pct}% voids &amp; maintenance, ${data.assumptions.income_tax_rate}% income tax.
      First-time buyer stamp duty relief only applies to a home you will live in. Big "below value" figures need checking against the listing and sold prices before you trust them.</p>`;
@@ -380,6 +399,9 @@ document.querySelectorAll("#scope button").forEach(b => b.onclick = () => { st.s
 $("#list").addEventListener("click", e => {
   const sb = e.target.closest("[data-star]");
   if (sb) { e.preventDefault(); toggleWatch(sb.dataset.star); return; }
+  const sold = e.target.closest("[data-sold]");
+  if (sold) { e.preventDefault(); e.stopPropagation(); removeHouse(sold.dataset.sold); return; }
+  if (e.target.id === "unhide") { e.preventDefault(); unhideAll(); return; }
   if (e.target.id === "more") { shown += 60; render(); return; }
   const co = e.target.closest("[data-cardopen]");
   if (co) { st.open = st.open === co.dataset.cardopen ? null : co.dataset.cardopen; render(); return; }
@@ -396,7 +418,9 @@ $("#salef").onchange = e => { st.salef = e.target.value; render(); };
 
 function loadShared() {
   return fetch("watch.json?" + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({}))
-    .then(w => { SHARED = w || {}; sharedLoaded = true; });
+    .then(w => { SHARED = w || {}; sharedLoaded = true; })
+    .then(() => fetch("removed.json?" + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({})))
+    .then(r => { REMOVED = r || {}; for (const k of Object.keys(LH)) if (LH[k].owner && REMOVED[k]) delete LH[k]; saveLH(); });
 }
 setInterval(() => { if (data && !document.hidden) loadShared().then(() => { rebuildW(); render(); }); }, 120000);
 Promise.all([fetch("deals.json?" + Date.now()).then(r => r.json()), loadShared()]).then(([d]) => {
