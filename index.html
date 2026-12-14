@@ -33,6 +33,11 @@
   .lt tr.det > td { background:#fbfaf7; padding:4px 14px 14px; }
   .detw { max-width:640px; }
   .detw table td { text-align:left; } .detw table td:last-child { text-align:right; font-weight:600; }
+  .star { border:0; background:none; font-size:20px; line-height:1; cursor:pointer; color:#c9c5bb; padding:2px 4px; flex:none; }
+  .star.on { color:#d39b1a; }
+  button.more { display:block; width:100%; margin:10px 0; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--accent); font-weight:600; font-size:14px; }
+  .tw.gone { margin-top:10px; } .tw.gone a { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; }
+  .empty h3 { color:var(--text); margin:0 0 6px; }
   .mob { display:none; font-size:13px; padding:8px 0 2px; }
   .thumb { width:72px; height:50px; border-radius:6px; object-fit:cover; background:var(--soft); display:block; }
   .sc { display:inline-flex; align-items:center; justify-content:center; width:40px; height:30px; border-radius:7px; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -71,6 +76,7 @@
   .note { color:var(--muted); font-size:12px; margin:14px 4px; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
 </style>
+<link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <header>
@@ -78,6 +84,9 @@
   <div class="sub" id="meta">Loading…</div>
   <div class="seg" id="buyer">
     <button data-b="ftb">First-time buyer</button><button data-b="individual">Individual</button><button data-b="company">Company</button>
+  </div>
+  <div class="seg" id="scope">
+    <button data-s="top">Top deals</button><button data-s="all">All houses</button><button data-s="watch">★ Watch list</button>
   </div>
   <div class="row">
     <div class="seg mini" id="view"><button data-v="list">List</button><button data-v="cards">Cards</button></div>
@@ -98,6 +107,7 @@
   </div>
 </header>
 <main id="list"></main>
+<script src="panel.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const gbp = n => n == null ? "–" : (n < 0 ? "−£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
@@ -105,8 +115,27 @@ const k = n => n == null ? "–" : (n < 0 ? "−£" : "£") + (Math.abs(n) / 100
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STRAT = {btl:"BTL", flip:"Flip", bmv:"BMV", hmo:"HMO"};
 const BUYER = {ftb:"first-time buyer", individual:"individual (no surcharge)", company:"limited company"};
-const st = Object.assign({buyer:"ftb", sort:"score", dir:1, strat:"", max:"", view:"list", open:null}, JSON.parse(localStorage.getItem("df") || "{}"));
-let data = null;
+const st = Object.assign({buyer:"ftb", sort:"score", dir:1, strat:"", max:"", view:"list", open:null, scope:"top"}, JSON.parse(localStorage.getItem("df") || "{}"));
+let data = null, shown = 60;
+// Watch list: kept on this device. Each entry remembers the price and date you started watching, plus enough to show
+// the house if it later drops out of the data (sold or withdrawn).
+const W = JSON.parse(localStorage.getItem("dfw") || "{}");
+const saveW = () => localStorage.setItem("dfw", JSON.stringify(W));
+function toggleWatch(id) {
+  if (W[id]) delete W[id];
+  else { const d = data.deals.find(x => x.id === id); if (!d) return;
+    W[id] = {price: d.price, since: new Date().toISOString().slice(0, 10), title: d.title, address: d.address, url: d.url, image: d.image, source: d.source}; }
+  saveW(); render();
+}
+function star(id) { return `<button class="star ${W[id] ? "on" : ""}" data-star="${esc(id)}" title="${W[id] ? "Remove from watch list" : "Add to watch list"}" aria-label="Watch">★</button>`; }
+function sinceWatch(d) {
+  const w = W[d.id]; if (!w) return "";
+  const diff = d.price - w.price;
+  return diff ? `<span class="chip ${diff < 0 ? "" : "warn"}">${diff < 0 ? "▼" : "▲"} ${k(Math.abs(diff))} since ${day(w.since)}</span>`
+              : `<span class="chip grey">Watching since ${day(w.since)}</span>`;
+}
+const SRC = {rightmove: "Rightmove", onthemarket: "OnTheMarket"};
+const srcName = d => SRC[d.source] || "listing";
 
 const ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
 function ago(iso) {
@@ -120,13 +149,15 @@ function cutTag(c) {
   let t = n ? `${ORD[n - 1] || n + "th"} cut seen` : "Reduced";
   if (x) t += ` −${k(x.from - x.to)} (${((x.from - x.to) / x.from * 100).toFixed(1)}%)`;
   if (c.last) t += ` · ${day(c.last)} (${ago(c.last)})`;
+  else if (c.label) t = esc(c.label);
   return `<span class="tag g">${t}</span>`;
 }
 function cutRows(c) {
   if (!c) return "";
   let r = c.last ? `<tr><td>Last price cut</td><td>${day(c.last)} · ${ago(c.last)}</td></tr>` : "";
   c.seen.forEach((x, i) => r += `<tr><td>${ORD[i] || (i + 1) + "th"} cut seen by the scanner</td><td>${k(x.from)} → ${k(x.to)} on ${day(x.date)}</td></tr>`);
-  if (!c.seen.length) r += `<tr><td>Cut amount</td><td>Not shown by Rightmove. Tracked from now on</td></tr>`;
+  if (!c.last && c.label) r += `<tr><td>Price cut</td><td>${esc(c.label)}</td></tr>`;
+  if (!c.seen.length) r += `<tr><td>Cut amount</td><td>Not shown by the portal. Tracked from now on</td></tr>`;
   if (c.listed) r += `<tr><td>First listed</td><td>${day(c.listed)}</td></tr>`;
   return r;
 }
@@ -142,6 +173,9 @@ function card(d) {
   if (d.tenure && /lease/i.test(d.tenure)) tags.push('<span class="tag w">Leasehold</span>');
   if (d.confidence) tags.push(`<span class="tag">Value: ${esc(d.confidence)} confidence</span>`);
   if (d.epc) tags.push(`<span class="tag">EPC ${esc(d.epc)}</span>`);
+  if (d.sold) tags.unshift('<span class="tag w">Sold STC / under offer</span>');
+  if (W[d.id]) tags.unshift(sinceWatch(d).replace("chip", "tag g"));
+  if (d.source === "onthemarket") tags.push('<span class="tag">OnTheMarket</span>');
   return `<div class="card">
     ${d.image ? `<a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener"><img src="${esc(d.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>` : ""}
     <div class="top">
@@ -149,6 +183,7 @@ function card(d) {
       <div class="t"><b>${esc(d.title || (d.beds + " bed " + (d.type || "house")))}</b><div class="addr">${esc(d.address)}</div>
         <div class="addr">${esc(d.outcode)} ${esc(d.area)}</div></div>
       <div class="price">${k(d.price)}<small>${esc(d.qualifier || "")}</small></div>
+      ${star(d.id)}
     </div>
     <div class="stats">
       <div class="stat"><span>Rent pcm</span><b>${gbp(d.rent)}</b></div>
@@ -159,10 +194,8 @@ function card(d) {
       <div class="stat"><span>Flip after tax</span><b class="${sign(m.flip_after_tax)}">${k(m.flip_after_tax)}</b></div>
     </div>
     <div class="tags">${tags.join("")}</div>
-    <details><summary>More detail</summary>
-      ${detailHTML(d, m)}
-    </details>
-    <a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on Rightmove ↗</a>
+    <button class="moreb" data-cardopen="${esc(d.id)}">${st.open === d.id ? "Hide detail ▲" : "Full analysis & photos ▼"}</button>
+    ${st.open === d.id ? panelHTML(d) : `<a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on ${srcName(d)} ↗</a>`}
   </div>`;
 }
 
@@ -185,7 +218,7 @@ function detailHTML(d, m) {
 const COLS = [
   {k:"", t:""}, {k:"score", t:"Score"}, {k:"", t:"Property"}, {k:"price", t:"Price"}, {k:"value", t:"Est. value", hs:1},
   {k:"discount", t:"vs value"}, {k:"rent", t:"Rent", hs:1}, {k:"yield", t:"Yield"}, {k:"after_tax", t:"Cashflow (after tax)", hs:1},
-  {k:"flip_after_tax", t:"Flip after tax", hs:1}, {k:"days", t:"Days", hs:1}, {k:"", t:"Best"}];
+  {k:"flip_after_tax", t:"Flip after tax", hs:1}, {k:"days", t:"Days", hs:1}, {k:"", t:"Best"}, {k:"", t:""}];
 function listHTML(rows) {
   const head = "<thead><tr>" + COLS.map(c => `<th class="${c.hs ? "hide-sm" : ""} ${c.k ? "srt" : ""}" ${c.k ? `data-k="${c.k}"` : ""}>${c.t}${c.k && st.sort === c.k ? (st.dir < 0 ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr></thead>";
   const body = rows.map(d => {
@@ -195,7 +228,7 @@ function listHTML(rows) {
     return `<tr class="r ${open ? "sel" : ""}" data-id="${esc(d.id)}">
       <td>${d.image ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(d.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="thumb"></div>'}</td>
       <td><span class="sc ${cls(m.score)}">${m.score}</span></td>
-      <td><div class="t1">${esc(d.title)} ${cut} ${d.auction ? '<span class="chip grey">Auction</span>' : ""} ${flags}</div><div class="t2">${esc(d.address)}</div></td>
+      <td><div class="t1">${esc(d.title)} ${d.sold ? '<span class="chip warn">Sold STC</span>' : ""} ${sinceWatch(d)} ${cut} ${d.auction ? '<span class="chip grey">Auction</span>' : ""} ${flags} ${d.source === "onthemarket" ? '<span class="chip grey">OTM</span>' : ""}</div><div class="t2">${esc(d.address)}</div></td>
       <td class="num"><b>${gbp(d.price)}</b>${d.qualifier ? `<div class="t2">${esc(d.qualifier)}</div>` : ""}</td>
       <td class="num hide-sm">${gbp(d.value)}${d.confidence === "low" ? '<div class="t2">low conf.</div>' : ""}</td>
       <td class="num ${d.discount > 0 ? "pos" : d.discount < 0 ? "neg" : ""}">${d.discount == null ? "–" : (d.discount > 0 ? "−" : "+") + Math.abs(d.discount).toFixed(0) + "%"}</td>
@@ -204,10 +237,10 @@ function listHTML(rows) {
       <td class="num hide-sm ${sign(m.cashflow)}">${gbp(m.cashflow)}<div class="t2">${gbp(m.after_tax)} after tax</div></td>
       <td class="num hide-sm ${sign(m.flip_after_tax)}">${gbp(m.flip_after_tax)}</td>
       <td class="num hide-sm">${d.days ?? "–"}</td>
-      <td>${m.best ? `<span class="chip">${STRAT[m.best]}</span>` : ""}</td></tr>` +
-      (open ? `<tr class="det"><td colspan="${COLS.length}"><div class="detw">
+      <td>${m.best ? `<span class="chip">${STRAT[m.best]}</span>` : ""}</td><td>${star(d.id)}</td></tr>` +
+      (open ? `<tr class="det"><td colspan="${COLS.length}">
         <div class="mob">Rent ${gbp(d.rent)} · cashflow <b class="${sign(m.cashflow)}">${gbp(m.cashflow)}</b> (${gbp(m.after_tax)} after tax) · flip ${k(m.flip_after_tax)} after tax · ${d.days ?? "?"} days listed</div>
-        ${detailHTML(d, m)}<a class="go" href="${esc(d.url)}" target="_blank" rel="noopener">Open on Rightmove ↗</a></div></td></tr>` : "");
+        ${panelHTML(d)}</td></tr>` : "");
   }).join("");
   return `<div class="tw"><table class="lt">${head}<tbody>${body}</tbody></table></div>`;
 }
@@ -231,11 +264,25 @@ function render() {
       default: return m.score;
     }
   };
-  const rows = data.deals.filter(d => (!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max))
+  const nW = Object.keys(W).length;
+  document.querySelectorAll("#scope button").forEach(b => { b.classList.toggle("on", b.dataset.s === st.scope);
+    if (b.dataset.s === "watch") b.textContent = `★ Watch list${nW ? " (" + nW + ")" : ""}`; });
+  const inScope = d => st.scope === "watch" ? !!W[d.id] : !d.sold && (st.scope === "all" || d.top);
+  const rows = data.deals.filter(d => inScope(d) && (!st.strat || d.b[st.buyer].best === st.strat) && (!st.max || d.price <= +st.max))
                          .sort((a, b) => (val(b) - val(a)) * (st.dir || 1));
+  // watched houses no longer in the data (sold, withdrawn or now over budget)
+  const ids = new Set(data.deals.map(d => d.id));
+  const gone = st.scope === "watch" ? Object.entries(W).filter(([id]) => !ids.has(id)) : [];
+  const goneHTML = gone.length ? `<div class="tw gone"><table class="lt"><tbody>${gone.map(([id, w]) => `<tr>
+      <td>${w.image ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(w.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="thumb"></div>'}</td>
+      <td><div class="t1">${esc(w.title)} <span class="chip warn">No longer listed</span></div><div class="t2">${esc(w.address)} · ${k(w.price)} when you started watching on ${day(w.since)}. Probably sold or withdrawn.</div></td>
+      <td><a href="${esc(w.url)}" target="_blank" rel="noopener">Check ↗</a></td><td>${star(id)}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const empty = st.scope === "watch" ? '<div class="empty"><h3>Your watch list is empty</h3>Tap ★ on any house to watch it. You\'ll see how its price changes from the day you started watching.<br>The list is saved on this device.</div>' : '<div class="empty">No houses match.</div>';
+  const page = rows.slice(0, shown);
+  const more = rows.length > shown ? `<button class="more" id="more">Show ${Math.min(60, rows.length - shown)} more of ${rows.length - shown} remaining</button>` : "";
   document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === st.view));
   $("#list").className = st.view === "list" ? "wide" : "";
-  $("#list").innerHTML = (!rows.length ? '<div class="empty">No houses match.</div>' : st.view === "list" ? listHTML(rows) : rows.slice(0, 50).map(card).join("")) +
+  $("#list").innerHTML = (!rows.length && !gone.length ? empty : (rows.length ? (st.view === "list" ? listHTML(page) : page.map(card).join("")) : "") + more + goneHTML) +
     `<p class="note">Read-only snapshot from the Deal Finder on the home PC. Figures are estimates: ${data.assumptions.ltv}% LTV at ${data.assumptions.mortgage_rate}% interest-only,
      ${data.assumptions.management_pct}% management, ${data.assumptions.voids_maint_pct}% voids &amp; maintenance, ${data.assumptions.income_tax_rate}% income tax.
      First-time buyer stamp duty relief only applies to a home you will live in. Big "below value" figures need checking against the listing and sold prices before you trust them.</p>`;
@@ -244,7 +291,13 @@ function render() {
 document.querySelectorAll("#buyer button").forEach(b => b.onclick = () => { st.buyer = b.dataset.b; render(); });
 $("#sort").onchange = e => { st.sort = e.target.value; st.dir = 1; render(); };
 document.querySelectorAll("#view button").forEach(b => b.onclick = () => { st.view = b.dataset.v; render(); });
+document.querySelectorAll("#scope button").forEach(b => b.onclick = () => { st.scope = b.dataset.s; shown = 60; render(); });
 $("#list").addEventListener("click", e => {
+  const sb = e.target.closest("[data-star]");
+  if (sb) { e.preventDefault(); toggleWatch(sb.dataset.star); return; }
+  if (e.target.id === "more") { shown += 60; render(); return; }
+  const co = e.target.closest("[data-cardopen]");
+  if (co) { st.open = st.open === co.dataset.cardopen ? null : co.dataset.cardopen; render(); return; }
   const th = e.target.closest("th[data-k]");
   if (th) { if (st.sort === th.dataset.k) st.dir = -(st.dir || 1); else { st.sort = th.dataset.k; st.dir = 1; }
     if (![...$("#sort").options].some(o => o.value === st.sort)) $("#sort").value = ""; render(); return; }
@@ -256,9 +309,9 @@ $("#strat").onchange = e => { st.strat = e.target.value; render(); };
 $("#max").onchange = e => { st.max = e.target.value; render(); };
 
 fetch("deals.json?" + Date.now()).then(r => r.json()).then(d => {
-  data = d;
+  data = d; window.DATA_VERSION = encodeURIComponent(d.generated);
   const when = new Date(d.generated);
-  $("#meta").textContent = `Updated ${when.toLocaleString("en-GB", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} · ${d.counts.houses} houses scanned · ${d.deals.length} top deals`;
+  $("#meta").textContent = `Updated ${when.toLocaleString("en-GB", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} · ${d.counts.houses} houses for sale · ${d.counts.top} top deals`;
   render();
 }).catch(() => { $("#meta").textContent = "Couldn't load deals."; });
 render();
