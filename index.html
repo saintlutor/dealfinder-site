@@ -157,9 +157,10 @@ function rebuildW() {
   W = m; saveW();
 }
 function issueURL(op, ids) {
-  const t = `watch ${op} ${ids.join(" ")}`;
-  if (t.length > 240) return issueURL(op, ids.slice(0, 15));
-  return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent("Tap Submit: the watch list updates in about a minute.")}`;
+  const long = ids.length > 8;            // long lists go in the body (titles are capped at 256 characters)
+  const t = long ? `watch ${op} ${ids.length} houses` : `watch ${op} ${ids.join(" ")}`;
+  const body = (long ? ids.join(" ") + " - " : "") + "Tap Submit: the watch list updates in about a minute.";
+  return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(body)}`;
 }
 let toastT;
 function toast(msg) { let t = $("#toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
