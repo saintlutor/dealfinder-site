@@ -311,7 +311,7 @@ $("#max").onchange = e => { st.max = e.target.value; render(); };
 fetch("deals.json?" + Date.now()).then(r => r.json()).then(d => {
   data = d; window.DATA_VERSION = encodeURIComponent(d.generated);
   const when = new Date(d.generated);
-  $("#meta").textContent = `Updated ${when.toLocaleString("en-GB", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} · ${d.counts.houses} houses for sale · ${d.counts.top} top deals`;
+  $("#meta").textContent = `Updated ${when.toLocaleString("en-GB", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})} · ${d.counts.houses} houses for sale · ${d.counts.top} top deals${d.filters ? " · " + d.filters : ""}`;
   render();
 }).catch(() => { $("#meta").textContent = "Couldn't load deals."; });
 render();
