@@ -25,5 +25,14 @@
   "source": "rightmove",
   "title": "3 bed semi-detached",
   "url": "https://www.rightmove.co.uk/properties/96367365"
+ },
+ "rm:96535995": {
+  "address": "Rilstone Road, Birmingham, West Midlands",
+  "image": "https://media.rightmove.co.uk/dir/property-photo/ccecada39/96535995/ccecada39d8bb0e9504ff9f9ed7ee441_max_476x317.jpeg",
+  "price": 162500,
+  "since": "2026-12-16",
+  "source": "rightmove",
+  "title": "3 bed end of terrace",
+  "url": "https://www.rightmove.co.uk/properties/96535995"
  }
 }
