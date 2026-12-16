@@ -147,10 +147,11 @@ if (qs.get("owner") === "1") localStorage.setItem("dfo", "1");
 if (qs.get("owner") === "0") localStorage.removeItem("dfo");
 const OWNER = localStorage.getItem("dfo") === "1";
 function rebuildW() {
-  const al = (data && data.alias) || {}, m = {};
-  for (const [id, e] of Object.entries(SHARED)) { const k2 = al[id] || id; if (!(OWNER && WL[k2] && WL[k2].removed)) m[k2] = {...e, shared: true}; }
+  const al = (data && data.alias) || {}, m = {}, ex = new Set((data && data.excluded) || []);   // non-standard build: off the site
+  for (const [id, e] of Object.entries(SHARED)) { const k2 = al[id] || id; if (ex.has(id) || ex.has(k2)) continue; if (!(OWNER && WL[k2] && WL[k2].removed)) m[k2] = {...e, shared: true}; }
   for (const [id, e] of Object.entries(WL)) {
     const k2 = al[id] || id;
+    if (ex.has(id) || ex.has(k2)) { delete WL[id]; continue; }
     if (e.removed) { if (sharedLoaded && !SHARED[k2] && !SHARED[id]) delete WL[id]; continue; }    // the Action has removed it
     if (OWNER && sharedLoaded && (SHARED[k2] || SHARED[id])) { delete WL[id]; continue; }          // the Action has added it
     if (!m[k2]) m[k2] = {...e, shared: false, pending: OWNER};
