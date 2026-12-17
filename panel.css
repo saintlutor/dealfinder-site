@@ -100,7 +100,7 @@ button.soldb:hover { background:#fbeee9; }
 /* what the listing says */
 .rbox { margin:12px 0 4px; }
 .ritem { border-left:3px solid var(--line); background:#fff; border-radius:0 8px 8px 0; padding:8px 11px; margin:6px 0; }
-.ritem.bad { border-left-color:var(--bad); } .ritem.good { border-left-color:var(--good); }
+.ritem.bad { border-left-color:var(--bad); } .ritem.good { border-left-color:var(--good); } .ritem.warn { border-left-color:#d79b00; }
 .ritem .rt { font-weight:700; font-size:13.5px; }
 .ritem .rq { font-style:italic; color:var(--muted); font-size:12.5px; margin-top:2px; }
 .ritem .rm { font-size:13px; margin-top:4px; line-height:1.45; }

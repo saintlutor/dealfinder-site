@@ -58,12 +58,13 @@ function stepGallery(id, step, to) {
   }
 }
 
-// "What the listing says": each phrase the analysis understood, what it means, and what it changed in the numbers
+// "Deep check: listing, street & agent": each phrase the analysis understood, what it means, and what it changed in the numbers
 function readBox(r) {
   if (!r || !r.length) return "";
-  const tone = k => ["construction", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold"].includes(k) ? "bad"
+  const tone = k => ["construction", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold", "distressed", "no_epc", "type_check"].includes(k) ? "bad"
+                  : ["street", "agent", "probate", "flips", "competing", "rent_evidence", "no_size"].includes(k) ? "warn"
                   : ["motivated"].includes(k) ? "good" : "";
-  return `<div class="rbox"><h4>What the listing says</h4>${r.map(x => `<div class="ritem ${tone(x.key)}">
+  return `<div class="rbox"><h4>Deep check: listing, street &amp; agent</h4>${r.map(x => `<div class="ritem ${tone(x.key)}">
       <div class="rt">${esc(x.title)}</div>${x.quote ? `<div class="rq">“${esc(x.quote)}”</div>` : ""}
       <div class="rm">${esc(x.meaning)}</div>${x.effect ? `<div class="re">→ ${esc(x.effect)}</div>` : ""}</div>`).join("")}</div>`;
 }
