@@ -61,7 +61,7 @@ function stepGallery(id, step, to) {
 // "Deep check: listing, street & agent": each phrase the analysis understood, what it means, and what it changed in the numbers
 function readBox(r) {
   if (!r || !r.length) return "";
-  const tone = k => ["construction", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold", "distressed", "no_epc", "type_check"].includes(k) ? "bad"
+  const tone = k => ["construction", "street_build", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold", "distressed", "no_epc", "type_check"].includes(k) ? "bad"
                   : ["street", "agent", "probate", "flips", "competing", "rent_evidence", "no_size"].includes(k) ? "warn"
                   : ["motivated"].includes(k) ? "good" : "";
   return `<div class="rbox"><h4>Deep check: listing, street &amp; agent</h4>${r.map(x => `<div class="ritem ${tone(x.key)}">
