@@ -61,9 +61,9 @@ function stepGallery(id, step, to) {
 // "Deep check: listing, street & agent": each phrase the analysis understood, what it means, and what it changed in the numbers
 function readBox(r) {
   if (!r || !r.length) return "";
-  const tone = k => ["construction", "street_build", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold", "distressed", "no_epc", "type_check"].includes(k) ? "bad"
-                  : ["street", "agent", "probate", "flips", "competing", "rent_evidence", "no_size"].includes(k) ? "warn"
-                  : ["motivated"].includes(k) ? "good" : "";
+  const tone = k => ["construction", "street_build", "cash_only", "spray_foam", "subsidence", "resale_restriction", "flying_freehold", "distressed", "no_epc", "type_check", "two_flats", "flood_zone3", "listed", "photo_skip", "photo_build", "overpriced"].includes(k) ? "bad"
+                  : ["street", "agent", "probate", "flips", "competing", "rent_evidence", "no_size", "cash_pref", "as_seen", "shared_drive", "beds_check", "few_photos", "flood_zone2", "conservation", "photo_caution"].includes(k) ? "warn"
+                  : ["motivated", "photo_ok"].includes(k) ? "good" : "";
   return `<div class="rbox"><h4>Deep check: listing, street &amp; agent</h4>${r.map(x => `<div class="ritem ${tone(x.key)}">
       <div class="rt">${esc(x.title)}</div>${x.quote ? `<div class="rq">“${esc(x.quote)}”</div>` : ""}
       <div class="rm">${esc(x.meaning)}</div>${x.effect ? `<div class="re">→ ${esc(x.effect)}</div>` : ""}</div>`).join("")}</div>`;
